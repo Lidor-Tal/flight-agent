@@ -56,6 +56,57 @@ describe("filterDeals", () => {
     expect(result[0].airline).toBe("Blue Bird");
   });
 
+  it("מסנן לפי מספר עצירות כשהוגדר", () => {
+    const deals: FlightDeal[] = [
+      { price: 400, departTime: "2026-09-03 08:00", airline: "A", stops: 0 },
+      { price: 300, departTime: "2026-09-03 09:00", airline: "B", stops: 1 },
+      { price: 200, departTime: "2026-09-03 10:00", airline: "C", stops: 2 },
+    ];
+    const result = filterDeals(deals, {
+      fromHour: 0,
+      toHour: 23,
+      maxPrice: 9999,
+      maxStops: 1,
+    });
+    expect(result.map((d) => d.airline)).toEqual(["A", "B"]);
+  });
+
+  it("מסנן לפי משך הטיסה כשהוגדר", () => {
+    const deals: FlightDeal[] = [
+      {
+        price: 200,
+        departTime: "2026-09-03 08:00",
+        airline: "ארוכה",
+        durationMin: 1800, // 30 שעות
+      },
+      {
+        price: 500,
+        departTime: "2026-09-03 09:00",
+        airline: "סבירה",
+        durationMin: 960, // 16 שעות
+      },
+    ];
+    const result = filterDeals(deals, {
+      fromHour: 0,
+      toHour: 23,
+      maxPrice: 9999,
+      maxDurationMin: 18 * 60,
+    });
+    expect(result.map((d) => d.airline)).toEqual(["סבירה"]);
+  });
+
+  it("לא מסנן טיסות בלי נתוני עצירות/משך", () => {
+    // sampleDeals חסרות stops ו-durationMin -> חייבות לעבור, לא להיעלם בשקט
+    const result = filterDeals(sampleDeals, {
+      fromHour: 0,
+      toHour: 23,
+      maxPrice: 9999,
+      maxStops: 0,
+      maxDurationMin: 60,
+    });
+    expect(result).toHaveLength(3);
+  });
+
   it("מחזיר רשימה ריקה כשאין התאמה", () => {
     const result = filterDeals(sampleDeals, {
       fromHour: 3,
@@ -77,6 +128,30 @@ describe("buildMessage", () => {
     expect(msg).toContain("Blue Bird");
     expect(msg).toContain("300");
     expect(msg).toContain("2026-09-03 08:30");
+  });
+
+  it("מסמן דיל מתחת ליעד לעומת מעל היעד", () => {
+    const under = buildMessage(sampleDeals[0], "TLV", "BKK", 2, 500); // 300 <= 500
+    expect(under).toContain("נמצאה טיסה טובה");
+
+    const over = buildMessage(sampleDeals[1], "TLV", "BKK", 2, 500); // 1200 > 500
+    expect(over).toContain("הזולה ביותר כרגע");
+    expect(over).toContain("500");
+  });
+
+  it("מציג עצירות, משך וממוצע כשהם קיימים", () => {
+    const deal: FlightDeal = {
+      price: 900,
+      departTime: "2027-09-01 22:10",
+      airline: "Aegean",
+      stops: 1,
+      durationMin: 985, // 16ש 25ד
+    };
+    const msg = buildMessage(deal, "TLV", "BKK", 2, 1100, 1200);
+    expect(msg).toContain("עצירה אחת");
+    expect(msg).toContain("16ש 25ד");
+    expect(msg).toContain("1200");
+    expect(msg).toContain("25%"); // (1200-900)/1200
   });
 });
 

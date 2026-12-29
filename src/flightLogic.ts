@@ -13,6 +13,8 @@ export interface FlightDeal {
   returnTime?: string; // שעת יציאה בחזור — מתמלא אחרי הקריאה השנייה
   returnAirline?: string; // החברה של החזור — מתמלא אחרי הקריאה השנייה
   destination?: string; // חדש: קוד היעד של הדיל (LCA/RHO/HER) — לתמיכה בכמה יעדים
+  stops?: number; // חדש: מספר עצירות בהלוך (0 = ישיר)
+  durationMin?: number; // חדש: משך ההלוך בדקות — בלי זה "הזול ביותר" יכול להיות מלכודת של 35 שעות
 }
 
 // הקריטריונים לסינון — מועברים כפרמטר במקום לקרוא מ-env,
@@ -21,6 +23,8 @@ export interface FilterCriteria {
   fromHour: number;
   toHour: number;
   maxPrice: number;
+  maxStops?: number; // חדש: עד כמה עצירות. לא מוגדר = בלי הגבלה.
+  maxDurationMin?: number; // חדש: תקרת משך ההלוך. זה מה שחוסם "עצירה אחת" של 14 שעות.
 }
 
 // --- סינון טיסות לפי חלון שעות + מחיר ---
@@ -35,7 +39,17 @@ export function filterDeals(
     const hour = parseInt(d.departTime.split(" ")[1].split(":")[0]);
     const inTimeWindow = hour >= criteria.fromHour && hour <= criteria.toHour;
     const inBudget = d.price <= criteria.maxPrice;
-    return inTimeWindow && inBudget;
+    // שני הבאים נאכפים רק כשהוגדרו, כדי לא לשנות התנהגות למוניטורים הקיימים.
+    // טיסה בלי הנתון עוברת — עדיף לדווח עליה מאשר להעלים אותה בשקט.
+    const okStops =
+      criteria.maxStops === undefined ||
+      d.stops === undefined ||
+      d.stops <= criteria.maxStops;
+    const okDuration =
+      criteria.maxDurationMin === undefined ||
+      d.durationMin === undefined ||
+      d.durationMin <= criteria.maxDurationMin;
+    return inTimeWindow && inBudget && okStops && okDuration;
   });
 }
 
@@ -46,9 +60,30 @@ export function buildMessage(
   origin: string,
   destination: string,
   adults: number = 1, // חדש: מספר נוסעים. ברירת מחדל 1 (שומר על תאימות לטסטים).
+  targetPrice?: number, // חדש: מחיר היעד. בלעדיו ההודעה תמיד "נמצאה טיסה טובה".
+  avgPrice?: number, // חדש: ממוצע כל התוצאות בריצה — נותן הקשר לזולה ביותר.
 ): string {
+  // במצב ציד מחיר אנחנו מדווחים על הזולה ביותר תמיד, גם מעל היעד —
+  // אז הכותרת היא שמבדילה בין דיל אמיתי לבין "זה הרצפה כרגע".
+  const hitTarget = targetPrice === undefined || d.price <= targetPrice;
+  const header = hitTarget
+    ? `✈️ <b>נמצאה טיסה טובה!</b>`
+    : `📊 <b>הזולה ביותר כרגע</b> — מעל היעד (${targetPrice} EUR)`;
+
   // שורת ההלוך — תמיד מופיעה, עם החברה של ההלוך
-  const outboundLine = `🛫 הלוך: ${d.airline} — ${d.departTime}`;
+  const stopsText =
+    d.stops === undefined
+      ? ""
+      : d.stops === 0
+        ? " · ישיר"
+        : d.stops === 1
+          ? " · עצירה אחת"
+          : ` · ${d.stops} עצירות`;
+  const durationText =
+    d.durationMin === undefined
+      ? ""
+      : ` · ${Math.floor(d.durationMin / 60)}ש ${d.durationMin % 60}ד`;
+  const outboundLine = `🛫 הלוך: ${d.airline} — ${d.departTime}${stopsText}${durationText}`;
 
   // שורת החזור — רק אם הבאנו את פרטי החזור. מציגה את החברה של החזור
   // (ולא של ההלוך!), כי בטיסה הלוך-חזור הן יכולות להיות שונות.
@@ -59,12 +94,19 @@ export function buildMessage(
   // מחיר: הסכום מ-SerpApi הוא כבר לכל הנוסעים (כי שולחים adults).
   // מחשבים גם בערך-לאדם, מעוגל למספר שלם.
   const perPerson = Math.round(d.price / adults);
+  // הממוצע הוא מד הזדמנות: זולה ביותר הרבה מתחתיו = דיל אמיתי ולא סתם מסלול זול.
+  const avgLine =
+    avgPrice === undefined
+      ? ""
+      : `\n📉 ממוצע התוצאות בריצה: ${Math.round(avgPrice)} EUR` +
+        ` (${Math.round(((avgPrice - d.price) / avgPrice) * 100)}% מתחת לממוצע)`;
   const priceLines =
     `\n\n💰 מחיר הלוך-חזור ל-${adults} נוסעים: ${d.price} EUR` +
-    `\n👤 בערך לכל אחת: ~${perPerson} EUR`;
+    `\n👤 בערך לכל אחד: ~${perPerson} EUR` +
+    avgLine;
 
   return (
-    `✈️ <b>נמצאה טיסה טובה!</b>\n\n` +
+    `${header}\n\n` +
     `מסלול: ${origin} ⇄ ${destination}\n\n` +
     outboundLine +
     returnLine +

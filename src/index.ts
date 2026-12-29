@@ -29,6 +29,11 @@ const {
   NONSTOP_ONLY = "true", // "true" = רק טיסות ישירות. שים "false" כדי לאפשר קונקשן
 } = process.env;
 
+// MAX_STOPS: "0" = ישיר בלבד, "1" = עד עצירה אחת. כשמוגדר הוא גובר על NONSTOP_ONLY.
+// MAX_DURATION_HOURS: תקרת משך ההלוך. זה מה שמוודא שה"עצירה האחת" היא קצרה.
+const MAX_STOPS = process.env.MAX_STOPS;
+const MAX_DURATION_HOURS = process.env.MAX_DURATION_HOURS;
+
 // תמיכה בכמה יעדים בבת אחת. פורמט: DESTINATIONS="LCA,RHO,HER"
 // תאימות לאחור: אם אין DESTINATIONS, נופלים ל-DESTINATION הישן (או KGS).
 const DESTINATIONS = (
@@ -92,8 +97,11 @@ function buildBaseUrl(destination: string): URL {
     "return_times",
     `${RETURN_FROM_HOUR},${RETURN_TO_HOUR},0,23`,
   );
-  // ישיר בלבד: stops=1 אומר ל-Google Flights להחזיר רק טיסות ללא עצירות.
-  if (NONSTOP_ONLY !== "false") {
+  // מסננים עצירות כבר ב-API ולא אצלנו, כדי לא לבזבז תוצאות על מסלולים שנפסול.
+  // המיפוי של Google Flights: 1=ישיר, 2=עד עצירה אחת, 3=עד שתיים.
+  if (MAX_STOPS !== undefined && MAX_STOPS !== "") {
+    url.searchParams.set("stops", String(parseInt(MAX_STOPS) + 1));
+  } else if (NONSTOP_ONLY !== "false") {
     url.searchParams.set("stops", "1");
   }
   return url;
@@ -119,6 +127,8 @@ async function searchFlights(destination: string): Promise<FlightDeal[]> {
       airline: firstLeg.airline, // החברה של ההלוך
       departureToken: offer.departure_token,
       destination, // מתייגים כל דיל עם היעד שלו
+      stops: Math.max(0, (offer.flights?.length ?? 1) - 1),
+      durationMin: offer.total_duration,
     };
   });
 }
@@ -149,7 +159,13 @@ async function fetchReturnInfo(
 
 // --- 4. הפונקציה הראשית שמחברת הכל ---
 async function main() {
-  const mode = NONSTOP_ONLY !== "false" ? "ישיר בלבד" : "כולל קונקשן";
+  const mode =
+    MAX_STOPS !== undefined && MAX_STOPS !== ""
+      ? `עד ${MAX_STOPS} עצירות` +
+        (MAX_DURATION_HOURS ? `, עד ${MAX_DURATION_HOURS} שעות` : "")
+      : NONSTOP_ONLY !== "false"
+        ? "ישיר בלבד"
+        : "כולל קונקשן";
   console.log(
     `🔍 מחפש טיסות (${mode}) ל-${DESTINATIONS.length} יעדים: ${DESTINATIONS.join(", ")}`,
   );
@@ -175,10 +191,17 @@ async function main() {
     return;
   }
 
+  // ציד מחיר: המחיר כבר לא שער שחוסם דיווח, אלא יעד שההודעה מסמנת מולו.
+  // בלי זה ריצה שכולה מעל היעד מחזירה "❌" ואנחנו לא לומדים מה הרצפה בפועל.
+  const target = parseFloat(MAX_PRICE_EUR);
   const criteria = {
     fromHour: parseInt(DEPART_FROM_HOUR),
     toHour: parseInt(DEPART_TO_HOUR),
-    maxPrice: parseFloat(MAX_PRICE_EUR),
+    maxPrice: Infinity,
+    maxStops: MAX_STOPS ? parseInt(MAX_STOPS) : undefined,
+    maxDurationMin: MAX_DURATION_HOURS
+      ? parseInt(MAX_DURATION_HOURS) * 60
+      : undefined,
   };
 
   // חדש: דיווח נפרד לכל יעד, תמיד — גם אם לא נמצאה בו טיסה מתאימה.
@@ -186,19 +209,19 @@ async function main() {
   // חזור בסך הכול לריצה, לא יותר), כדי לא לפוצץ את מכסת SerpApi.
   for (const dest of DESTINATIONS) {
     const destDeals = allDeals.filter((d) => d.destination === dest);
-    const goodDeals = filterDeals(destDeals, criteria);
+    const inWindow = filterDeals(destDeals, criteria);
 
-    if (goodDeals.length === 0) {
+    if (inWindow.length === 0) {
       const note =
-        `❌ ${dest}: לא נמצאה טיסה ישירה מתחת ל-${MAX_PRICE_EUR}€ ` +
+        `❌ ${dest}: אין טיסה בחלון השעות ${DEPART_FROM_HOUR}-${DEPART_TO_HOUR} ` +
         `ל-${ADULTS} נוסעים (תאריכים ${DEPART_DATE}→${RETURN_DATE}).`;
       await notify(note);
-      console.log(`ℹ️ אין דיל ל-${dest}.`);
+      console.log(`ℹ️ אין טיסה בחלון השעות ל-${dest}.`);
       continue;
     }
 
-    goodDeals.sort((a, b) => a.price - b.price);
-    const cheapest = goodDeals[0];
+    inWindow.sort((a, b) => a.price - b.price);
+    const cheapest = inWindow[0];
 
     // קריאה שנייה: מביאים את שעת + חברת החזור של הזולה ביותר ליעד הזה
     if (cheapest.departureToken && cheapest.destination) {
@@ -213,9 +236,18 @@ async function main() {
     }
 
     // מעבירים את מספר הנוסעים כדי שההודעה תציג מחיר לקבוצה + בערך לאדם
-    const msg = buildMessage(cheapest, ORIGIN, dest, parseInt(ADULTS));
+    const avg =
+      inWindow.reduce((sum, d) => sum + d.price, 0) / inWindow.length;
+    const msg = buildMessage(
+      cheapest,
+      ORIGIN,
+      dest,
+      parseInt(ADULTS),
+      target,
+      avg,
+    );
     await notify(msg);
-    console.log(`📲 נשלחה התראה (${dest})!`);
+    console.log(`📲 נשלחה התראה (${dest}) — ${cheapest.price}€, יעד ${target}€`);
   }
 }
 

@@ -1,0 +1,71 @@
+name: Flight Agent — Honeymoon (BKK)
+
+# מוניטור נפרד לירח הדבש. לא נוגע ב-check-flights.yml ולא ב-check-flights-summer.yml.
+#
+# למה matrix ולא שינוי בקוד: הסוכן יודע לחפש זוג תאריכים אחד בלבד
+# (DEPART_DATE/RETURN_DATE). במקום להוסיף תמיכה בטווח תאריכים ב-TypeScript,
+# ה-matrix של Actions מריץ את אותו סוכן פעם אחת לכל חלון. אפס קוד חדש.
+# זיהוי החלון בהודעה: departTime/returnTime כבר מכילים תאריך מלא.
+#
+# מכסת SerpApi: כל חלון = חיפוש הלוך + חיפוש חזור = 2 חיפושים.
+# 6 חלונות => 12 חיפושים לריצה. פעם בשבוע ≈ 52 לחודש (מכסה חינמית = 100).
+# שים לב: 6 הודעות טלגרם לריצה, רובן "❌ לא נמצא".
+on:
+  schedule:
+    - cron: "0 6 * * 0" # כל יום ראשון ב-06:00 UTC (~09:00 בישראל)
+  workflow_dispatch:
+
+jobs:
+  check-flights:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # חלון שנופל לא מפיל את השאר
+      max-parallel: 1 # לא מפציצים את SerpApi במקביל
+      matrix:
+        window:
+          # אשכול ספטמבר — אפס פגיעה בלימודים, מזג אוויר פחות טוב (צד המפרץ, סמוי)
+          - { depart: "2027-08-28", ret: "2027-09-19" }
+          - { depart: "2027-09-01", ret: "2027-09-23" }
+          - { depart: "2027-09-04", ret: "2027-09-26" }
+          # אשכול נובמבר — מזג אוויר מצוין (צד אנדמני, פוקט/קראבי), עולה 2-3 שבועות סמסטר
+          - { depart: "2027-10-24", ret: "2027-11-15" }
+          - { depart: "2027-10-31", ret: "2027-11-22" }
+          - { depart: "2027-11-07", ret: "2027-11-29" }
+    name: ${{ matrix.window.depart }} → ${{ matrix.window.ret }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run flight agent
+        run: npm start
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # --- הגדרות ירח הדבש ---
+          ORIGIN: TLV
+          DESTINATIONS: "BKK" # בנגקוק. הטיסה הפנימית לסמוי/פוקט נקנית בנפרד וזולה.
+          DEPART_DATE: ${{ matrix.window.depart }}
+          RETURN_DATE: ${{ matrix.window.ret }}
+          ADULTS: "2"
+          # טיסה ארוכה — אין סיבה להגביל שעות, נותנים למחיר לסנן
+          DEPART_FROM_HOUR: "0"
+          DEPART_TO_HOUR: "23"
+          RETURN_FROM_HOUR: "0"
+          RETURN_TO_HOUR: "23"
+          # ציד מחיר: היעד הוא תווית ולא שער. הבוט תמיד מדווח על הזולה ביותר
+          # ועל הממוצע בריצה, גם כשהמחיר מעל היעד.
+          # עוגן: חציון המסלול ~₪2,660 לאדם, הזולה שנראתה ~₪1,712 (עם עצירה).
+          MAX_PRICE_EUR: "1100" # ~€550 לאדם — ברור מתחת לחציון, עדיין ריאלי
+          # ישיר עולה ~₪1,000 יותר לאדם. עצירה אחת קצרה שווה את החיסכון.
+          MAX_STOPS: "1" # גובר על NONSTOP_ONLY. נאכף כבר ב-API.
+          MAX_DURATION_HOURS: "18" # ישיר ~11ש, אז 18ש = עצירה של כמה שעות בלבד
