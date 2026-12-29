@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   filterDeals,
   buildMessage,
+  fetchIlsRate,
+  pickCheapestOffer,
   sendTelegram,
   FlightDeal,
 } from "./flightLogic.js";
@@ -117,6 +119,14 @@ describe("filterDeals", () => {
   });
 });
 
+describe("pickCheapestOffer", () => {
+  it("בוחר את הזולה ולא את הראשונה, ומתעלם מהצעה בלי מחיר", () => {
+    const offers = [{ id: "a" }, { id: "b", price: 900 }, { id: "c", price: 700 }];
+    expect(pickCheapestOffer(offers)?.id).toBe("c");
+    expect(pickCheapestOffer([])).toBeUndefined();
+  });
+});
+
 // ============================================================
 //  קבוצת בדיקות 2: buildMessage (בניית טקסט ההודעה)
 // ============================================================
@@ -153,10 +163,63 @@ describe("buildMessage", () => {
     expect(msg).toContain("1200");
     expect(msg).toContain("25%"); // (1200-900)/1200
   });
+
+  it("מציג שקלים ליד כל מחיר כשיש שער", () => {
+    const deal = { ...sampleDeals[0], price: 1101 };
+    const msg = buildMessage(deal, "TLV", "BKK", 2, 1000, 1200, {
+      rate: 3.5,
+      date: "2026-12-29",
+    });
+    expect(msg).toContain("1101 EUR (₪3,854)"); // קבוצה
+    expect(msg).toContain("(₪1,927)"); // לאדם: 550.5 * 3.5, לפני העיגול ליורו
+    expect(msg).toContain("1000 EUR (₪3,500)"); // יעד
+    expect(msg).toContain("1200 EUR (₪4,200)"); // ממוצע
+    expect(msg).toContain("1 EUR = 3.50 ₪ (2026-12-29)");
+  });
+
+  it("נשאר ביורו בלבד כשאין שער", () => {
+    const msg = buildMessage(sampleDeals[1], "TLV", "BKK", 2, 500, 1300);
+    expect(msg).toContain("1200 EUR");
+    expect(msg).not.toContain("₪");
+  });
 });
 
 // ============================================================
-//  קבוצת בדיקות 3: sendTelegram (עם fetch מזויף!)
+//  קבוצת בדיקות 3: fetchIlsRate (עם fetch מזויף!)
+// ============================================================
+describe("fetchIlsRate", () => {
+  beforeEach(() => {
+    global.fetch = vi.fn();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("מחזיר את השער והתאריך", async () => {
+    (global.fetch as any).mockResolvedValue({
+      ok: true,
+      json: async () => ({ date: "2026-12-29", rates: { ILS: 3.5393 } }),
+    });
+    expect(await fetchIlsRate()).toEqual({ rate: 3.5393, date: "2026-12-29" });
+  });
+
+  it("מחזיר undefined בכל כישלון, בלי לזרוק", async () => {
+    (global.fetch as any).mockRejectedValueOnce(new Error("network"));
+    expect(await fetchIlsRate()).toBeUndefined();
+
+    (global.fetch as any).mockResolvedValueOnce({ ok: false, status: 500 });
+    expect(await fetchIlsRate()).toBeUndefined();
+
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ rates: {} }),
+    });
+    expect(await fetchIlsRate()).toBeUndefined();
+  });
+});
+
+// ============================================================
+//  קבוצת בדיקות 4: sendTelegram (עם fetch מזויף!)
 // ============================================================
 describe("sendTelegram", () => {
   // לפני כל בדיקה: מחליפים את fetch הגלובלי בפונקציה מזויפת

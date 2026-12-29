@@ -15,14 +15,17 @@ TypeScript on Node, one runtime dependency.
 | --- | --- |
 | ✈️ Good flight found | The cheapest match is at or below your target price |
 | 📊 Cheapest right now | The cheapest match is above your target price |
-| ❌ No flight | Nothing passed the hour, stops and duration filters for that destination |
-| ✅ Bot is running, no flight data | No destination returned any flights. A failed search also ends up here, so check the log |
+| 🔎 No exact match yet | Flights exist, but none passed the hour, stops and duration filters |
+| 🔎 No flights published yet | The search worked, but no destination returned any flights |
+| ⏳ Couldn't check prices this time | The search for that destination failed. The reason is in the run's log |
 | ⚠️ Bot error | The run crashed |
 
 The messages themselves are in Hebrew. Price messages include the airline,
 departure time, stops and duration of the outbound flight, the return flight
 when available, the group price, an approximate price per person, and how far
-the flight is below the average of that run's matching results.
+the flight is below the average of that run's matching results. Prices are in
+euros and shekels, using a daily reference rate from Frankfurter. If the rate is
+unavailable, the message is sent in euros only.
 
 ## Scheduling
 
@@ -47,7 +50,8 @@ window. Each window sends its own message.
 4. Push to `main`, then use **Run workflow** in the Actions tab to test it.
 
 A green check in Actions does not prove the search worked, because the agent
-carries on when a search fails. Look for a Telegram message with a price.
+carries on when a search fails. Look for a Telegram message with a price, not a
+⏳ one.
 
 Delete a trip's workflow once its dates have passed, or it keeps using searches.
 
@@ -108,7 +112,8 @@ and look for `"chat":{"id":...}` in the response.
 
 ## How it is built
 
-`src/flightLogic.ts` holds filtering, message building and the Telegram call.
+`src/flightLogic.ts` holds filtering, message building, the exchange rate lookup
+and the Telegram call.
 These functions take their inputs as arguments instead of reading the
 environment, so the tests can run them in isolation and stub `fetch` rather
 than calling Telegram for real. That separation is the reason the file exists.
@@ -120,8 +125,9 @@ destination or recipient does not stop the rest.
 
 ## Tests
 
-Twelve Vitest cases cover the filters, the message format, and the Telegram call
-including its failure path. They make no network calls.
+Seventeen Vitest cases cover the filters, picking the cheapest offer, the message
+format, the exchange rate and the Telegram call, including failure paths. They
+make no network calls.
 
 ```bash
 npm test
@@ -135,5 +141,5 @@ npm test
 | `SerpApi failed (...): 401` | Wrong `SERPAPI_KEY` |
 | `SerpApi failed (...): 429` | The monthly searches are probably used up |
 | No Telegram message arrives | You never sent a first message to the bot, or the token or chat ID is wrong |
-| Always ❌ | Widen the hour window, or raise `MAX_STOPS` or `MAX_DURATION_HOURS` |
-| Always "no flight data" | Check the log for a failed search. The dates may also be past, or too far ahead to be on sale |
+| Always "no exact match" | Widen the hour window, or raise `MAX_STOPS` or `MAX_DURATION_HOURS` |
+| Always "no flights published" | The dates may be past, or too far ahead to be on sale |

@@ -9,6 +9,8 @@ import {
   FlightDeal,
   filterDeals,
   buildMessage,
+  fetchIlsRate,
+  pickCheapestOffer,
   sendTelegram,
 } from "./flightLogic.js"; // הלוגיקה הנבדקת חיה בקובץ נפרד
 
@@ -148,9 +150,11 @@ async function fetchReturnInfo(
     ...(data.best_flights ?? []),
     ...(data.other_flights ?? []),
   ];
-  if (returnOffers.length === 0) return undefined;
+  // המחיר בהודעה הוא "החל מ-", אז מציגים את החזור הזול ולא את הראשון ברשימה.
+  const cheapestReturn = pickCheapestOffer<any>(returnOffers);
+  if (!cheapestReturn) return undefined;
 
-  const firstReturnLeg = returnOffers[0].flights[0];
+  const firstReturnLeg = cheapestReturn.flights[0];
   return {
     time: firstReturnLeg.departure_airport.time,
     airline: firstReturnLeg.airline,
@@ -172,6 +176,7 @@ async function main() {
 
   // אוספים דילים מכל היעדים לרשימה אחת. יעד שנופל לא מפיל את השאר.
   const allDeals: FlightDeal[] = [];
+  const failed = new Set<string>(); // יעדים שהחיפוש בהם נכשל, להבדיל מ"אין טיסות"
   for (const dest of DESTINATIONS) {
     try {
       const deals = await searchFlights(dest);
@@ -179,14 +184,24 @@ async function main() {
       allDeals.push(...deals);
     } catch (err: any) {
       console.error(`  ⚠️ שגיאה ביעד ${dest}: ${err.message}`);
+      failed.add(dest);
     }
+  }
+
+  // חיפוש שנכשל הוא תקלה, לא "אין טיסות" — מדווחים עליו בנפרד.
+  if (failed.size > 0) {
+    await notify(
+      `⏳ הפעם לא הצלחנו לבדוק מחירים ל-${[...failed].join("/")} ` +
+        `(${DEPART_DATE} → ${RETURN_DATE}).\nננסה שוב בבדיקה הבאה.`,
+    );
+    if (failed.size === DESTINATIONS.length) return;
   }
 
   // אם אף יעד לא החזיר שום דבר מ-SerpApi — הודעת "פעימת לב" אחת (הבוט חי, פשוט אין נתונים).
   if (allDeals.length === 0) {
     const heartbeat =
-      `✅ הבוט רץ ותקין — כרגע אין נתוני טיסות מ-${ORIGIN} ` +
-      `לאף אחד מהיעדים (${DESTINATIONS.join("/")}). אבדוק שוב בריצה הבאה.`;
+      `🔎 עדיין לא פורסמו טיסות מ-${ORIGIN} ל-${DESTINATIONS.join("/")} ` +
+      `(${DEPART_DATE} → ${RETURN_DATE}).\nנמשיך לבדוק ונעדכן בבדיקה הבאה.`;
     await notify(heartbeat);
     return;
   }
@@ -204,19 +219,25 @@ async function main() {
       : undefined,
   };
 
+  // שער אחד לכל הריצה. אם השירות לא זמין ממשיכים ביורו בלבד.
+  const ilsRate = await fetchIlsRate();
+  if (!ilsRate) console.error("⚠️ אין שער שקל — ההודעות יישלחו ביורו בלבד.");
+
   // חדש: דיווח נפרד לכל יעד, תמיד — גם אם לא נמצאה בו טיסה מתאימה.
   // קריאת חזור אחת לכל היותר ליעד (כלומר עד DESTINATIONS.length קריאות
   // חזור בסך הכול לריצה, לא יותר), כדי לא לפוצץ את מכסת SerpApi.
   for (const dest of DESTINATIONS) {
+    if (failed.has(dest)) continue; // כבר דווח למעלה
     const destDeals = allDeals.filter((d) => d.destination === dest);
     const inWindow = filterDeals(destDeals, criteria);
 
     if (inWindow.length === 0) {
       const note =
-        `❌ ${dest}: אין טיסה בחלון השעות ${DEPART_FROM_HOUR}-${DEPART_TO_HOUR} ` +
-        `ל-${ADULTS} נוסעים (תאריכים ${DEPART_DATE}→${RETURN_DATE}).`;
+        `🔎 ${dest}: עוד לא מצאנו טיסה שמתאימה בדיוק למה שחיפשת ` +
+        `(${DEPART_DATE} → ${RETURN_DATE}, ${ADULTS} נוסעים).\n` +
+        `נמשיך לחפש ונעדכן בבדיקה הבאה.`;
       await notify(note);
-      console.log(`ℹ️ אין טיסה בחלון השעות ל-${dest}.`);
+      console.log(`ℹ️ אין טיסה שעומדת בתנאים ל-${dest}.`);
       continue;
     }
 
@@ -245,6 +266,7 @@ async function main() {
       parseInt(ADULTS),
       target,
       avg,
+      ilsRate,
     );
     await notify(msg);
     console.log(`📲 נשלחה התראה (${dest}) — ${cheapest.price}€, יעד ${target}€`);

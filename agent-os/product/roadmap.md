@@ -1,6 +1,6 @@
 # Product Roadmap
 
-## Phase 1: MVP
+## Phase 0: MVP
 
 Built:
 
@@ -8,7 +8,8 @@ Built:
 - Multiple destinations and multiple Telegram recipients
 - Filtering by departure hours, stops and outbound duration
 - Cheapest flight and run average, compared to a target price
-- Heartbeat and error alerts
+- Heartbeat, failed-search and error alerts
+- Prices in euros and shekels, at a daily rate
 - Scheduled runs on GitHub Actions
 - Honeymoon monitor (TLV to BKK, six date windows) on `main`
 - Expired trip monitors removed, leaving about 52 of SerpApi's 100 free searches a month in use
@@ -18,13 +19,26 @@ Remaining:
 
 - Confirm the honeymoon monitor with a live run that delivers prices to Telegram
 
-## Phase 2: Post-Launch
+## Phase 1: Personal bot
 
-- One summary message comparing all date windows, instead of one message per window
-- Booking link in the message
-- Price history across runs, showing whether prices are rising or falling (needs storage)
-- Monitor setup through Telegram commands (needs something listening for messages, which affects the "no server" approach)
+A system for the author and a few invited people, not a public product.
+Spec: `agent-os/specs/2026-12-29-1908-telegram-bot-control/spec.md`
 
-## Later, if the project grows
+- Check the real SerpApi allowance (100 or 250), which decides how many people can join
+- Join by invite link, and set a personal flight search by Telegram message
+- Shared search budget that protects the honeymoon monitor
+- Save every search result, so price history starts building up
+- Runs on Cloudflare's free plan (Worker and D1)
 
-- A frontend that shows the messages or the price differences
+## Phase 2: Flight page
+
+- Private page per person, linked from the Telegram message
+- Up to three best flights, ranked by price, flight time and landing hour
+- Price graph, search history and good earlier finds
+- Link to Google Flights
+
+## Later
+
+- A second price source, for comparison. Needs research into access, cost and baggage differences
+- One summary message comparing all honeymoon date windows
+- Sharing results between people who search for the same flight

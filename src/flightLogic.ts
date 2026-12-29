@@ -27,6 +27,12 @@ export interface FilterCriteria {
   maxDurationMin?: number; // חדש: תקרת משך ההלוך. זה מה שחוסם "עצירה אחת" של 14 שעות.
 }
 
+// שער יורו-שקל יומי, עם התאריך שלו (בסופי שבוע זה השער האחרון שפורסם)
+export interface IlsRate {
+  rate: number; // כמה שקלים שווה יורו אחד
+  date: string; // "2026-12-29"
+}
+
 // --- סינון טיסות לפי חלון שעות + מחיר ---
 // פונקציה "טהורה": אותו קלט -> תמיד אותו פלט, בלי תופעות לוואי.
 // זה מה שהופך אותה לקלה ובטוחה לבדיקה.
@@ -53,6 +59,16 @@ export function filterDeals(
   });
 }
 
+// --- בחירת ההצעה הזולה מתוך תשובה גולמית של SerpApi ---
+// SerpApi מחזיר לפי "הכי טובות" ולא לפי מחיר. הצעה בלי מחיר נבחרת רק כשאין אחרת.
+export function pickCheapestOffer<T extends { price?: number }>(
+  offers: T[],
+): T | undefined {
+  return [...offers].sort(
+    (a, b) => (a.price ?? Number.MAX_VALUE) - (b.price ?? Number.MAX_VALUE),
+  )[0];
+}
+
 // --- בניית טקסט ההודעה לטלגרם ---
 // גם זו פונקציה טהורה — מקבלת טיסה ומחזירה מחרוזת. קלה לבדיקה.
 export function buildMessage(
@@ -62,13 +78,20 @@ export function buildMessage(
   adults: number = 1, // חדש: מספר נוסעים. ברירת מחדל 1 (שומר על תאימות לטסטים).
   targetPrice?: number, // חדש: מחיר היעד. בלעדיו ההודעה תמיד "נמצאה טיסה טובה".
   avgPrice?: number, // חדש: ממוצע כל התוצאות בריצה — נותן הקשר לזולה ביותר.
+  ilsRate?: IlsRate, // חדש: שער יומי. בלעדיו ההודעה ביורו בלבד.
 ): string {
+  // " (₪3,893)" ליד כל מחיר ביורו, או כלום כשאין שער
+  const ils = (eur: number): string =>
+    ilsRate
+      ? ` (₪${Math.round(eur * ilsRate.rate).toLocaleString("en-US")})`
+      : "";
+
   // במצב ציד מחיר אנחנו מדווחים על הזולה ביותר תמיד, גם מעל היעד —
   // אז הכותרת היא שמבדילה בין דיל אמיתי לבין "זה הרצפה כרגע".
   const hitTarget = targetPrice === undefined || d.price <= targetPrice;
   const header = hitTarget
     ? `✈️ <b>נמצאה טיסה טובה!</b>`
-    : `📊 <b>הזולה ביותר כרגע</b> — מעל היעד (${targetPrice} EUR)`;
+    : `📊 <b>הזולה ביותר כרגע</b> — מעל היעד: ${targetPrice} EUR${ils(targetPrice)}`;
 
   // שורת ההלוך — תמיד מופיעה, עם החברה של ההלוך
   const stopsText =
@@ -98,12 +121,16 @@ export function buildMessage(
   const avgLine =
     avgPrice === undefined
       ? ""
-      : `\n📉 ממוצע התוצאות בריצה: ${Math.round(avgPrice)} EUR` +
-        ` (${Math.round(((avgPrice - d.price) / avgPrice) * 100)}% מתחת לממוצע)`;
+      : `\n📉 ממוצע התוצאות בריצה: ${Math.round(avgPrice)} EUR${ils(avgPrice)}` +
+        ` — ${Math.round(((avgPrice - d.price) / avgPrice) * 100)}% מתחת לממוצע`;
+  const rateLine = ilsRate
+    ? `\n💱 שער יומי: 1 EUR = ${ilsRate.rate.toFixed(2)} ₪ (${ilsRate.date})`
+    : "";
   const priceLines =
-    `\n\n💰 מחיר הלוך-חזור ל-${adults} נוסעים: ${d.price} EUR` +
-    `\n👤 בערך לכל אחד: ~${perPerson} EUR` +
-    avgLine;
+    `\n\n💰 מחיר הלוך-חזור ל-${adults} נוסעים: ${d.price} EUR${ils(d.price)}` +
+    `\n👤 בערך לכל אחד: ~${perPerson} EUR${ils(d.price / adults)}` +
+    avgLine +
+    rateLine;
 
   return (
     `${header}\n\n` +
@@ -112,6 +139,24 @@ export function buildMessage(
     returnLine +
     priceLines
   );
+}
+
+// --- שער יורו-שקל יומי (Frankfurter, חינמי ובלי מפתח) ---
+// השקלים הם תוספת נוחות: כל כישלון מחזיר undefined וההודעה יוצאת ביורו בלבד.
+export async function fetchIlsRate(): Promise<IlsRate | undefined> {
+  try {
+    const res = await fetch(
+      "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=ILS",
+      { signal: AbortSignal.timeout(10_000) }, // שירות תקוע לא יעכב את ההתראה
+    );
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as any;
+    const rate = data?.rates?.ILS;
+    if (typeof rate !== "number" || rate <= 0) return undefined;
+    return { rate, date: data.date };
+  } catch {
+    return undefined;
+  }
 }
 
 // --- שליחת הודעה לטלגרם ---
