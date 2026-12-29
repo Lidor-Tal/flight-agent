@@ -12,12 +12,11 @@ Built:
 - Scheduled runs on GitHub Actions
 - Honeymoon monitor (TLV to BKK, six date windows) on `main`
 - Expired trip monitors removed, leaving about 52 of SerpApi's 100 free searches a month in use
-- README covering setup for others, including `MAX_STOPS` and `MAX_DURATION_HOURS`
+- README and `.env.example` covering setup for others, including `MAX_STOPS` and `MAX_DURATION_HOURS`
 
 Remaining:
 
 - Confirm the honeymoon monitor with a live run that delivers prices to Telegram
-- Add `MAX_STOPS` and `MAX_DURATION_HOURS` to `.env.example`
 
 ## Phase 2: Post-Launch
 
