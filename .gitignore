@@ -7,3 +7,7 @@ node_modules
 # קבצי מערכת
 .DS_Store
 *.log
+
+# הגדרות מקומיות של כלים
+.claude/
+.vscode/

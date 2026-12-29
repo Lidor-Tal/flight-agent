@@ -1,0 +1,11 @@
+# Agent OS Standards Index
+
+global:
+  date-window-matrix:
+    description: Actions matrix for checking several date ranges per trip, instead of date-range code
+  env-settings:
+    description: Adding or changing env settings without breaking existing monitors
+  serpapi-quota:
+    description: Calculating monthly SerpApi searches across all monitors before setting a cron
+  trip-workflows:
+    description: "One GitHub Actions workflow per trip: inline settings, Secrets for credentials, own cron, delete when expired"
