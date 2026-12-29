@@ -1,41 +1,67 @@
 # Flight Agent
 
-A scheduled agent that watches flight prices and sends a Telegram alert when a
-matching deal shows up. It queries Google Flights through SerpApi, filters by
-departure hour and price, and delivers to one or more chats.
+A scheduled agent that checks round-trip flight prices and reports to Telegram.
+It queries Google Flights through SerpApi, filters by departure hour, stops and
+flight duration, and sends the cheapest match to one or more chats.
+
+It reports on every run, not only when there is a deal, so you also learn what
+the going price is. It runs on GitHub Actions, with no server to maintain.
 
 TypeScript on Node, one runtime dependency.
 
-## How it is built
+## What you get in Telegram
 
-`src/flightLogic.ts` holds the pure logic: deal filtering and message building.
-These functions take their inputs as arguments instead of reading the
-environment, so the tests can run them in isolation and stub `fetch` rather
-than calling Telegram for real. That separation is the reason the file exists.
+| Message | Meaning |
+| --- | --- |
+| ✈️ Good flight found | The cheapest match is at or below your target price |
+| 📊 Cheapest right now | The cheapest match is above your target price |
+| ❌ No flight | Nothing passed the hour, stops and duration filters for that destination |
+| ✅ Bot is running, no flight data | No destination returned any flights. A failed search also ends up here, so check the log |
+| ⚠️ Bot error | The run crashed |
 
-`src/index.ts` holds the side effects: config loading and validation, the two
-SerpApi calls (an outbound search, then a second call carrying the departure
-token to resolve the return leg), and delivery. A failed send to one recipient
-does not stop the rest.
-
-Several destinations can be watched in one run, and several chat IDs can
-receive the alert.
-
-## Tests
-
-Seven Vitest cases covering the hour and price filtering, the message format,
-and the Telegram call including its failure path.
-
-```bash
-npm test
-```
+The messages themselves are in Hebrew. Price messages include the airline,
+departure time, stops and duration of the outbound flight, the return flight
+when available, the group price, an approximate price per person, and how far
+the flight is below the average of that run's matching results.
 
 ## Scheduling
 
-Two GitHub Actions workflows in `.github/workflows/` run the agent on a cron
-schedule, with API keys held in GitHub Secrets. Each workflow carries its own
-route, dates and price window as environment variables, so the two monitors run
-independently.
+Each trip has its own workflow in `.github/workflows/`, with its route, dates
+and filters set as environment variables.
+
+| Workflow | Route | Schedule |
+| --- | --- | --- |
+| `check-flights-honeymoon.yml` | TLV ⇄ BKK, 2 adults, up to 1 stop, up to 18 hours outbound | Sundays, 06:00 UTC |
+
+The agent handles one pair of dates per run. To compare several date windows,
+the honeymoon workflow uses a GitHub Actions matrix that runs the agent once per
+window. Each window sends its own message.
+
+### Setting up your own copy
+
+1. Fork the repository and enable workflows in the **Actions** tab.
+2. Under **Settings → Secrets and variables → Actions**, add `SERPAPI_KEY`,
+   `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+3. Copy the honeymoon workflow to `check-flights-<trip>.yml`, change its name,
+   dates, schedule and settings, and delete the original.
+4. Push to `main`, then use **Run workflow** in the Actions tab to test it.
+
+A green check in Actions does not prove the search worked, because the agent
+carries on when a search fails. Look for a Telegram message with a price.
+
+Delete a trip's workflow once its dates have passed, or it keeps using searches.
+
+### SerpApi quota
+
+The free plan allows 100 searches a month, shared by every workflow using the
+same key. Work out the total before choosing a schedule:
+
+```
+searches per month = destinations × date windows × 2 × runs per month
+```
+
+The 2 covers the outbound search and the return lookup. The honeymoon monitor
+uses up to 12 searches per run, about 52 a month. Manual and local runs count too.
 
 ## Running it locally
 
@@ -47,8 +73,7 @@ cp .env.example .env    # then fill in the values below
 npm start
 ```
 
-A run searches, filters, and sends a Telegram message if something matches.
-If nothing matches it reports that in the terminal and sends nothing.
+This runs a real search and sends real Telegram messages.
 
 ### Configuration
 
@@ -59,15 +84,17 @@ If nothing matches it reports that in the terminal and sends nothing.
 | `TELEGRAM_CHAT_ID` | yes | | One ID, or several separated by commas |
 | `ORIGIN` | no | `TLV` | Airport code |
 | `DESTINATIONS` | no | `KGS` | One code, or several separated by commas |
-| `DEPART_DATE` | no | `2026-09-03` | |
-| `RETURN_DATE` | no | `2026-09-06` | |
+| `DEPART_DATE` | no | `2026-09-03` | Set this, the default is in the past |
+| `RETURN_DATE` | no | `2026-09-06` | Set this, the default is in the past |
 | `DEPART_FROM_HOUR` | no | `1` | Outbound departure window, 24h |
 | `DEPART_TO_HOUR` | no | `12` | |
 | `RETURN_FROM_HOUR` | no | `13` | Return departure window, 24h |
 | `RETURN_TO_HOUR` | no | `22` | |
-| `MAX_PRICE_EUR` | no | `1400` | Total for the whole booking |
+| `MAX_PRICE_EUR` | no | `1400` | Target price for the whole group. Flights above it are still reported, and labelled as above target |
 | `ADULTS` | no | `1` | Sent to SerpApi, so the price covers the group |
-| `NONSTOP_ONLY` | no | `true` | `false` allows connections |
+| `NONSTOP_ONLY` | no | `true` | `false` allows connections. Ignored when `MAX_STOPS` is set |
+| `MAX_STOPS` | no | | `0` is nonstop, `1` is up to one stop, `2` is up to two |
+| `MAX_DURATION_HOURS` | no | | Longest outbound flight allowed, including layovers, in whole hours |
 
 ### Getting the Telegram chat ID
 
@@ -79,12 +106,34 @@ https://api.telegram.org/bot<TOKEN>/getUpdates
 
 and look for `"chat":{"id":...}` in the response.
 
+## How it is built
+
+`src/flightLogic.ts` holds filtering, message building and the Telegram call.
+These functions take their inputs as arguments instead of reading the
+environment, so the tests can run them in isolation and stub `fetch` rather
+than calling Telegram for real. That separation is the reason the file exists.
+
+`src/index.ts` loads and validates the configuration, runs the SerpApi searches
+and coordinates delivery. For each destination it makes an outbound search, then
+a second call for the return leg of the cheapest match only. A failed
+destination or recipient does not stop the rest.
+
+## Tests
+
+Twelve Vitest cases cover the filters, the message format, and the Telegram call
+including its failure path. They make no network calls.
+
+```bash
+npm test
+```
+
 ## Troubleshooting
 
 | Problem | Cause |
 | --- | --- |
 | `command not found: npm` | Node is not installed |
-| `SerpApi failed: 401` | Wrong `SERPAPI_KEY` |
-| `SerpApi failed: 429` | SerpApi's 100 free monthly searches are used up |
-| No Telegram message arrives | You never sent a first message to the bot |
-| Never finds a flight | Raise `MAX_PRICE_EUR` or widen the hour window |
+| `SerpApi failed (...): 401` | Wrong `SERPAPI_KEY` |
+| `SerpApi failed (...): 429` | The monthly searches are probably used up |
+| No Telegram message arrives | You never sent a first message to the bot, or the token or chat ID is wrong |
+| Always ❌ | Widen the hour window, or raise `MAX_STOPS` or `MAX_DURATION_HOURS` |
+| Always "no flight data" | Check the log for a failed search. The dates may also be past, or too far ahead to be on sale |
