@@ -13,7 +13,8 @@
             "id": "VIE",
             "time": "2027-09-23 21:25"
           },
-          "airline": "Austrian"
+          "airline": "Austrian",
+          "flight_number": "OS 82"
         },
         {
           "departure_airport": {
@@ -26,7 +27,8 @@
             "id": "BKK",
             "time": "2027-09-24 14:50"
           },
-          "airline": "Austrian"
+          "airline": "Austrian",
+          "flight_number": "OS 7"
         }
       ],
       "total_duration": 970,
@@ -46,7 +48,8 @@
             "id": "MUC",
             "time": "2027-09-23 20:25"
           },
-          "airline": "Lufthansa"
+          "airline": "Lufthansa",
+          "flight_number": "LH 681"
         },
         {
           "departure_airport": {
@@ -59,7 +62,8 @@
             "id": "BKK",
             "time": "2027-09-24 13:50"
           },
-          "airline": "Lufthansa"
+          "airline": "Lufthansa",
+          "flight_number": "LH 772"
         }
       ],
       "total_duration": 1005,
@@ -81,12 +85,22 @@
             "id": "BKK",
             "time": "2027-09-23 16:35"
           },
-          "airline": "El Al"
+          "airline": "El Al",
+          "flight_number": "LY 83"
         }
       ],
       "total_duration": 700,
       "price": 2737,
       "departure_token": "token-2737"
     }
-  ]
+  ],
+  "price_insights": {
+    "typical_price_range": [
+      1700,
+      2600
+    ]
+  },
+  "search_metadata": {
+    "google_flights_url": "https://www.google.com/travel/flights"
+  }
 }

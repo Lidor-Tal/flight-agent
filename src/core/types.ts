@@ -12,6 +12,8 @@ export interface FlightDeal {
   returnAirline?: string; // החברה של החזור — מתמלא אחרי הקריאה השנייה
   destination?: string; // חדש: קוד היעד של הדיל (LCA/RHO/HER) — לתמיכה בכמה יעדים
   stops?: number; // חדש: מספר עצירות בהלוך (0 = ישיר)
+  arriveTime?: string; // שעת הנחיתה ביעד, שעון מקומי
+  flightNumbers?: string; // "OS 82, OS 7"
   durationMin?: number; // חדש: משך ההלוך בדקות — בלי זה "הזול ביותר" יכול להיות מלכודת של 35 שעות
 }
 

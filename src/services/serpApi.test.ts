@@ -4,7 +4,12 @@
 // הקבצים ב-__fixtures__ נחתכו מתשובה אמיתית של SerpApi מ-29.12.2026.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { SearchSettings, searchFlights, fetchReturnInfo } from "./serpApi.js";
+import {
+  SearchSettings,
+  searchFlights,
+  fetchReturnInfo,
+  fetchSearchesLeft,
+} from "./serpApi.js";
 import outbound from "./__fixtures__/outbound.json";
 import returnFlights from "./__fixtures__/return.json";
 
@@ -89,7 +94,7 @@ describe("כתובת החיפוש", () => {
 describe("searchFlights", () => {
   it("קורא נכון תשובה אמיתית, משתי הרשימות", async () => {
     reply(outbound);
-    const deals = await searchFlights("k", honeymoon);
+    const { deals, typicalRange, googleUrl } = await searchFlights("k", honeymoon);
     expect(deals).toHaveLength(3);
     expect(deals[0]).toEqual({
       price: 1768,
@@ -98,8 +103,12 @@ describe("searchFlights", () => {
       departureToken: "token-1768",
       destination: "BKK",
       stops: 1,
+      arriveTime: "2027-09-24 14:50",
+      flightNumbers: "OS 82, OS 7",
       durationMin: 970,
     });
+    expect(typicalRange).toEqual([1700, 2600]);
+    expect(googleUrl).toBe("https://www.google.com/travel/flights");
     expect(deals[2]).toMatchObject({ airline: "El Al", stops: 0 });
   });
 
@@ -107,9 +116,9 @@ describe("searchFlights", () => {
     reply({ best_flights: outbound.best_flights });
     reply({ other_flights: outbound.other_flights });
     reply({});
-    expect(await searchFlights("k", honeymoon)).toHaveLength(2);
-    expect(await searchFlights("k", honeymoon)).toHaveLength(1);
-    expect(await searchFlights("k", honeymoon)).toEqual([]);
+    expect((await searchFlights("k", honeymoon)).deals).toHaveLength(2);
+    expect((await searchFlights("k", honeymoon)).deals).toHaveLength(1);
+    expect((await searchFlights("k", honeymoon)).deals).toEqual([]);
   });
 
   it("שגיאה של SerpApi נזרקת עם היעד והסטטוס", async () => {
@@ -135,5 +144,16 @@ describe("fetchReturnInfo", () => {
     reply({});
     expect(await fetchReturnInfo("k", honeymoon, "t")).toBeUndefined();
     expect(await fetchReturnInfo("k", honeymoon, "t")).toBeUndefined();
+  });
+});
+
+describe("fetchSearchesLeft", () => {
+  it("מחזיר את היתרה, וזורק כשאין תשובה ברורה", async () => {
+    reply({ total_searches_left: 61 });
+    expect(await fetchSearchesLeft("k")).toBe(61);
+    reply({});
+    await expect(fetchSearchesLeft("k")).rejects.toThrow("missing");
+    fetchMock.mockResolvedValueOnce(new Response("", { status: 401 }));
+    await expect(fetchSearchesLeft("k")).rejects.toThrow("401");
   });
 });

@@ -2,6 +2,12 @@
 //  telegram.ts — שליחת הודעות לטלגרם
 // ============================================================
 
+export class TelegramError extends Error {
+  constructor(readonly status: number) {
+    super(`Telegram failed: ${status}`);
+  }
+}
+
 // --- שליחת הודעה לטלגרם ---
 // מקבלת את הטוקן וה-chat id כפרמטרים (לא קוראת מ-env), כדי שבבדיקה
 // נוכל לזייף את fetch ולוודא שהבקשה נבנית נכון — בלי לשלוח באמת.
@@ -17,6 +23,6 @@ export async function sendTelegram(
     body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
   });
   if (!res.ok) {
-    throw new Error(`Telegram failed: ${res.status}`);
+    throw new TelegramError(res.status);
   }
 }

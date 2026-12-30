@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flight-agent",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // כל דקה: מטפל באדם אחד שהגיע זמן החיפוש שלו
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "flight-agent",
+      // המזהה האמיתי נוצר בשלב 1.5. לבדיקות במחשב כל ערך מתאים
+      "database_id": "local"
+    }
+  ]
+  // המפתחות לא כאן. הם נשמרים עם: npx wrangler secret put <NAME>
+}

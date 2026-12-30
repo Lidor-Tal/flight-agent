@@ -11,3 +11,7 @@ node_modules
 # הגדרות מקומיות של כלים
 .claude/
 .vscode/
+
+# Cloudflare: מסד נתונים מקומי ומפתחות מקומיים
+.wrangler/
+.dev.vars*

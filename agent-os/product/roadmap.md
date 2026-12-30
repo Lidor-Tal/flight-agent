@@ -31,6 +31,7 @@ Spec: `agent-os/specs/2026-12-29-1908-telegram-bot-control/spec.md`
 - Save every search result, so price history starts building up
 - Runs on Cloudflare's free plan (Worker and D1)
 - Honeymoon monitor moves from GitHub Actions to Cloudflare once the bot works
+- Flexible trip length: the bot finds which number of days is cheapest
 
 ## Phase 2: Flight page
 

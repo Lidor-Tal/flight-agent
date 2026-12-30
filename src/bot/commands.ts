@@ -32,7 +32,7 @@ export type CommandResult =
 
 const MAX_DAYS_AHEAD = 330; // חברות התעופה לא מפרסמות טיסות רחוק יותר
 
-const HELP = `הפקודות שלי:
+export const HELP = `הפקודות שלי:
 
 /to BKK — לאן טסים
 /dates 2027-09-23 2027-10-15 — תאריכי הלוך וחזור

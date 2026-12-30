@@ -103,7 +103,7 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 | Shared: search, filters, messages, exchange rate | Both | `src/core/`, `src/services/`, `src/messages/` | ✅ |
 | Honeymoon monitor | GitHub Actions | `src/monitor/`, `.github/workflows/` | ✅, moves to Cloudflare in 1.8 |
 | Commands: read a message, check its values | Cloudflare | `src/bot/commands.ts` | ✅ Written, live from 1.5 |
-| Bot: webhook, security checks, schedule, database | Cloudflare | `src/worker/` | 1.4 |
+| Bot: webhook, security checks, schedule, database | Cloudflare | `src/worker/`, `migrations/`, `wrangler.jsonc` | ✅ Written, live from 1.5 |
 | Ranking | Cloudflare | `src/core/ranking.ts` | 2.1 |
 | Page middleware | Cloudflare | `src/worker/` | 2.2 |
 | Page components | Built on Cloudflare, shown in the browser | `src/page/` | 2.3 |
@@ -117,10 +117,11 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 
 | Table | Holds |
 | --- | --- |
-| `watches` | Chat ID, page link token, trip settings, state, next search time, last manual search |
+| `watches` | Chat ID, trip settings, paused or not, next search time, last manual search, failures in a row. The page link token is added in Phase 2 |
 | `searches` | Watch, time, route and dates searched, source, outcome, typical range, exchange rate, Google Flights link |
 | `offers` | Search, price, airline, flight numbers, departure, landing, duration, stops, return details for the top offer |
 | `updates` | Telegram update IDs already handled. Cleared after two days |
+| `senders` | Chat ID, message count, wrong invite codes. Cleared after two quiet days, or on `/stop yes` |
 
 - `searches` keeps the route, dates and passengers, so changing a trip doesn't mix two price histories
 - `outcome` separates found, no match, not on sale and failed
@@ -143,8 +144,9 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 
 | Problem | What happens |
 | --- | --- |
-| SerpApi fails | One retry an hour later, then wait for the next scheduled search |
-| Person blocked the bot | Their watch pauses, so no searches are wasted. `/start` resumes it |
+| SerpApi fails | One retry an hour later, then wait for the next scheduled search. Someone waiting for `/search` is told right away |
+| A search is lost in a crash | After 5 minutes it goes back in line, once |
+| Person blocked the bot | Their watch pauses, so no searches are wasted. Any message from them resumes it |
 | Telegram sends the same message twice | Handled once, using the update ID |
 | Same watch fails three times in a row | The owner gets a message |
 | Error in one person's search | Others are not affected |
@@ -275,11 +277,21 @@ true cost = price
 
 ## 11. Tasks
 
-**Phase 1:** (1) project security, layer 1, (2) search code takes settings as arguments, (3) commands, (4) database and Worker with security layer 2, (5) deploy, (6) live test, (7) docs, (8) honeymoon monitor moves to the Worker, which needs several date windows per person, and its GitHub schedule is removed
+**Phase 1:** (1) project security, layer 1, (2) search code takes settings as arguments, (3) commands, (4) database and Worker with security layer 2, (5) deploy, (6) live test, (7) docs, (8) honeymoon monitor moves to the Worker, which needs several date windows per person, and its GitHub schedule is removed, (9) flexible trip length
 
 **Phase 2:** (8) ranking and `/style`, (9) security middleware, layer 3, (10) page, (11) link in messages, live test and docs
 
 **Needed from the owner:** `npx wrangler login`, entering the secrets, and inviting a second person for the test.
+
+### Step 1.9: Flexible trip length
+
+The person gives a range, such as 18 to 24 days, and the bot finds which length is cheapest.
+
+- Checking every length each time would cost one more search per length, which the free allowance can't cover
+- Instead, each scheduled search tries a different length. The bot remembers the prices and recommends the cheapest length, with the date it was checked
+- No extra searches, but it takes a few weeks to cover the whole range, and prices move meanwhile
+- Comes after 1.8, because it builds on several date windows per person
+- Open: the range for the honeymoon
 
 ## 12. How it grows
 

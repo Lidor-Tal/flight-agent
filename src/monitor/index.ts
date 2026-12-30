@@ -124,7 +124,7 @@ async function main() {
   const failed = new Set<string>(); // יעדים שהחיפוש בהם נכשל, להבדיל מ"אין טיסות"
   for (const dest of DESTINATIONS) {
     try {
-      const deals = await searchFlights(SERPAPI_KEY!, settingsFor(dest));
+      const { deals } = await searchFlights(SERPAPI_KEY!, settingsFor(dest));
       console.log(`  ${ORIGIN}→${dest}: נמצאו ${deals.length} טיסות.`);
       allDeals.push(...deals);
     } catch (err: any) {

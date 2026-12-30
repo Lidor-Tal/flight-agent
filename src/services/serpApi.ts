@@ -51,11 +51,17 @@ function buildSearchUrl(apiKey: string, s: SearchSettings): URL {
   return url;
 }
 
+export interface SearchResult {
+  deals: FlightDeal[];
+  typicalRange?: [number, number]; // טווח המחירים הרגיל לפי Google Flights
+  googleUrl?: string;
+}
+
 // --- חיפוש טיסות ההלוך (קריאה ראשונה) ---
 export async function searchFlights(
   apiKey: string,
   settings: SearchSettings,
-): Promise<FlightDeal[]> {
+): Promise<SearchResult> {
   const { destination } = settings;
   const res = await fetch(buildSearchUrl(apiKey, settings));
   if (!res.ok)
@@ -66,8 +72,9 @@ export async function searchFlights(
   const data = (await res.json()) as any;
   const offers = [...(data.best_flights ?? []), ...(data.other_flights ?? [])];
 
-  return offers.map((offer: any): FlightDeal => {
+  const deals = offers.map((offer: any): FlightDeal => {
     const firstLeg = offer.flights[0];
+    const lastLeg = offer.flights[offer.flights.length - 1];
     return {
       price: offer.price,
       departTime: firstLeg.departure_airport.time,
@@ -75,9 +82,19 @@ export async function searchFlights(
       departureToken: offer.departure_token,
       destination, // מתייגים כל דיל עם היעד שלו
       stops: Math.max(0, (offer.flights?.length ?? 1) - 1),
+      arriveTime: lastLeg.arrival_airport?.time,
+      flightNumbers: offer.flights
+        .map((leg: any) => leg.flight_number)
+        .filter(Boolean)
+        .join(", "),
       durationMin: offer.total_duration,
     };
   });
+  return {
+    deals,
+    typicalRange: data.price_insights?.typical_price_range,
+    googleUrl: data.search_metadata?.google_flights_url,
+  };
 }
 
 // --- הבאת פרטי החזור לטיסה ספציפית (קריאה שנייה, עולה חיפוש נוסף) ---
@@ -105,4 +122,16 @@ export async function fetchReturnInfo(
     time: firstReturnLeg.departure_airport.time,
     airline: firstReturnLeg.airline,
   };
+}
+
+// --- כמה חיפושים נשארו החודש. הבדיקה עצמה לא עולה חיפוש ---
+export async function fetchSearchesLeft(apiKey: string): Promise<number> {
+  const url = new URL("https://serpapi.com/account.json");
+  url.searchParams.set("api_key", apiKey);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`SerpApi account failed: ${res.status}`);
+  const left = ((await res.json()) as any).total_searches_left;
+  if (typeof left !== "number")
+    throw new Error("SerpApi account: total_searches_left is missing");
+  return left;
 }

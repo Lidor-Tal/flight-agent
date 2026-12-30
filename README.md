@@ -118,13 +118,17 @@ src/
   services/   SerpApi, exchange rate, Telegram
   messages/   message text
   monitor/    the scheduled agent, run by GitHub Actions
-  bot/        Telegram bot commands (in progress, not live yet)
+  bot/        Telegram bot commands
+  worker/     the bot on Cloudflare: security checks, schedule, database
+migrations/   database tables
+wrangler.jsonc  Cloudflare settings, no keys
 ```
 
-Tests sit next to the file they cover.
+The bot is built and tested locally, but not live yet. Tests sit next to the file
+they cover.
 
-Only `monitor/` reads environment variables. Everything else takes its inputs as
-arguments, so it can be tested in isolation and shared with the bot.
+Only `monitor/` and `worker/` read keys and settings. Everything else takes its
+inputs as arguments, so it can be tested in isolation and shared with the bot.
 
 For each destination the monitor makes an outbound search, then a second call for
 the return leg of the cheapest match only. A failed destination or recipient does
@@ -133,8 +137,9 @@ not stop the rest. If nobody receives a message, the run is marked as failed.
 ## Tests
 
 Vitest cases cover the search requests, reading real SerpApi responses, the
-filters, the message format, the exchange rate, the Telegram call and the bot
-commands, including failure paths. They make no network calls.
+filters, the message format, the exchange rate, the Telegram call, and the bot from
+incoming message to saved result, including failure paths. The bot tests use a
+real local database. Nothing calls an outside service.
 
 ```bash
 npm test

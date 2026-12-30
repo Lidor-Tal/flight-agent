@@ -60,4 +60,16 @@ describe("buildMessage", () => {
     expect(msg).toContain("1200 EUR");
     expect(msg).not.toContain("₪");
   });
+
+  it("בלי יעד הכותרת ניטרלית, והטווח הרגיל מופיע כשהוא ידוע", () => {
+    const msg = buildMessage(sampleDeals[0], "TLV", "BKK", 2, undefined, undefined, undefined, [1700, 2600]);
+    expect(msg).toContain("הזולה ביותר כרגע");
+    expect(msg).not.toContain("מעל היעד");
+    expect(msg).toContain("1700–2600");
+  });
+
+  it("שם חברה לא יכול להכניס עיצוב או קישור להודעה", () => {
+    const msg = buildMessage({ ...sampleDeals[0], airline: "<a href='x'>A&B" }, "TLV", "BKK");
+    expect(msg).toContain("&lt;a href='x'&gt;A&amp;B");
+  });
 });
