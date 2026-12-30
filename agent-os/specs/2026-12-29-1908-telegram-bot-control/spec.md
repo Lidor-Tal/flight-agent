@@ -93,7 +93,7 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 - `/search` marks the person as due, and results usually arrive within a few minutes
 - The next search time is saved before searching, so a crash can't repeat and burn searches
 - Filtering, messages and SerpApi code are shared with the existing agent, not copied
-- The honeymoon monitor stays on GitHub Actions
+- The honeymoon monitor stays on GitHub Actions until the bot has passed its live test, then moves to the Worker (step 1.8). GitHub can leave a run waiting for a server, and nothing on our side can fix that
 
 ### Data
 
@@ -251,13 +251,13 @@ true cost = price
 3. Someone without the code is refused
 4. The Cloudflare dashboard shows no processing-limit errors
 5. An automatic search arrives without anyone asking
-6. The honeymoon monitor still sends its messages
+6. The honeymoon monitor still sends its messages, before and after its move to the Worker
 
 **Live, before Phase 2 is done:** the link opens on a phone, shows only that person's flights, and the prices match the Telegram message.
 
 ## 11. Tasks
 
-**Phase 1:** (1) project security, layer 1, (2) search code takes settings as arguments, (3) commands, (4) database and Worker with security layer 2, (5) deploy, (6) live test, (7) docs
+**Phase 1:** (1) project security, layer 1, (2) search code takes settings as arguments, (3) commands, (4) database and Worker with security layer 2, (5) deploy, (6) live test, (7) docs, (8) honeymoon monitor moves to the Worker, which needs several date windows per person, and its GitHub schedule is removed
 
 **Phase 2:** (8) ranking and `/style`, (9) security middleware, layer 3, (10) page, (11) link in messages, live test and docs
 
@@ -270,7 +270,6 @@ Each step has a trigger, so nothing is built before it's needed:
 | Step | When | Needs |
 | --- | --- | --- |
 | Alert only when the price drops | People say there are too many messages | A few weeks of history |
-| Move the honeymoon monitor into the bot | Phase 1 has run well for a month | Several date windows per person |
 | Sharing results between people | Two people search for the same flight | Matching on route, dates, passengers and filters |
 | More than 8 people | Someone is waiting to join | A paid SerpApi plan, or one search a week |
 | Changing the trip from the page | People find commands inconvenient | Security layer 4, starting with Telegram sign-in |

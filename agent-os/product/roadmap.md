@@ -30,6 +30,7 @@ Spec: `agent-os/specs/2026-12-29-1908-telegram-bot-control/spec.md`
 - Shared search budget that protects the honeymoon monitor
 - Save every search result, so price history starts building up
 - Runs on Cloudflare's free plan (Worker and D1)
+- Honeymoon monitor moves from GitHub Actions to Cloudflare once the bot works
 
 ## Phase 2: Flight page
 

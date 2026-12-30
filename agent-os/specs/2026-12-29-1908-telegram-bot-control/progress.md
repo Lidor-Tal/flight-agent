@@ -20,6 +20,7 @@ Times are rough. "Build" is Claude's working time, including tests. "Owner" is h
 | 1.5 | Deploy: login, secrets, connect Telegram, honeymoon monitor back to weekly | ⬜ | ~10 min | 30 min |
 | 1.6 | Live test with a second person | ⬜ | ~10 min | 20 min |
 | 1.7 | Docs | ⬜ | ~5 min | |
+| 1.8 | Honeymoon monitor moves from GitHub Actions to Cloudflare | ⬜ | ~10 min | 5 min |
 | **2** | **Flight page** | | | |
 | 2.1 | Ranking and `/style` | ⬜ | ~10 min | |
 | 2.2 | Page security middleware (layer 3) | ⬜ | ~10 min | |

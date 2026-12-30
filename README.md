@@ -34,7 +34,7 @@ and filters set as environment variables.
 
 | Workflow | Route | Schedule |
 | --- | --- | --- |
-| `check-flights-honeymoon.yml` | TLV ⇄ BKK, 2 adults, up to 1 stop, up to 18 hours outbound | Every other day (odd dates), 06:00 UTC |
+| `check-flights-honeymoon.yml` | TLV ⇄ BKK, 2 adults, up to 1 stop, up to 18 hours outbound | Every other day (odd dates), 06:17 UTC |
 
 The agent handles one pair of dates per run. To compare several date windows,
 the honeymoon workflow uses a GitHub Actions matrix that runs the agent once per
