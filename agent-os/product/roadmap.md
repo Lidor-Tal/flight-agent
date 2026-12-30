@@ -12,7 +12,7 @@ Built:
 - Prices in euros and shekels, at a daily rate
 - Scheduled runs on GitHub Actions
 - Honeymoon monitor (TLV to BKK, six date windows) on `main`
-- Expired trip monitors removed, leaving about 52 of SerpApi's 250 free searches a month in use
+- Expired trip monitors removed. The honeymoon monitor uses about 186 of SerpApi's 250 free searches a month
 - README and `.env.example` covering setup for others, including `MAX_STOPS` and `MAX_DURATION_HOURS`
 
 Remaining:

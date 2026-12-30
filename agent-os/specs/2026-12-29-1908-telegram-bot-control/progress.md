@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-29. Specification: [spec.md](spec.md)
+Updated: 2026-12-30. Specification: [spec.md](spec.md)
 
 Times are rough. "Build" is Claude's working time, including tests. "Owner" is hands-on time.
 
@@ -11,13 +11,13 @@ Times are rough. "Build" is Claude's working time, including tests. "Owner" is h
 | 0.2 | Shekel prices, friendlier messages, matching return flight | ✅ Done | | |
 | 0.3 | SerpApi allowance and real response checked | ✅ Done | | |
 | 0.4 | Cloudflare account | ✅ Done | | |
-| 0.5 | Honeymoon message with a price arrived in Telegram | ⏳ Owner to confirm | | 2 min |
+| 0.5 | Honeymoon messages arrive in Telegram | ✅ Done | | |
 | **1** | **Bot** | | | |
 | 1.1 | Project security: logs, workflow access, packages (layer 1) | ⬜ Next | ~10 min | 10 min |
 | 1.2 | Search code takes settings as arguments | ⬜ | ~5 min | |
 | 1.3 | Commands | ⬜ | ~10 min | |
 | 1.4 | Database and Worker, with bot security (layer 2) | ⬜ | ~25 min | |
-| 1.5 | Deploy: login, secrets, connect Telegram | ⬜ | ~10 min | 30 min |
+| 1.5 | Deploy: login, secrets, connect Telegram, honeymoon monitor back to weekly | ⬜ | ~10 min | 30 min |
 | 1.6 | Live test with a second person | ⬜ | ~10 min | 20 min |
 | 1.7 | Docs | ⬜ | ~5 min | |
 | **2** | **Flight page** | | | |

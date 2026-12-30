@@ -112,10 +112,11 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 
 | Use | Searches a month |
 | --- | --- |
-| Honeymoon monitor | ~52, up to 60 |
+| Honeymoon monitor, once a week | ~52, up to 60 |
 | 8 people × 2 a week × 2 calls | ~139, up to 144 |
 | Left for `/search` | ~59, at least 46 |
 
+- Until the bot goes live, the honeymoon monitor runs every other day (~186 a month). It returns to once a week at deployment (step 1.5)
 - The remaining allowance is checked before every bot search. This check is free
 - Bot searches pause when 60 or fewer remain, which protects the honeymoon monitor
 - Every person added costs about 17 searches a month
