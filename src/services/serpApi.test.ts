@@ -105,11 +105,18 @@ describe("searchFlights", () => {
       stops: 1,
       arriveTime: "2027-09-24 14:50",
       flightNumbers: "OS 82, OS 7",
+      layovers: [
+        { airport: "VIE", name: "Vienna International Airport", minutes: 130 },
+      ],
       durationMin: 970,
     });
     expect(typicalRange).toEqual([1700, 2600]);
     expect(googleUrl).toBe("https://www.google.com/travel/flights");
-    expect(deals[2]).toMatchObject({ airline: "El Al", stops: 0 });
+    expect(deals[2]).toMatchObject({
+      airline: "El Al",
+      stops: 0,
+      layovers: [],
+    });
   });
 
   it("עובד כשיש רק רשימה אחת, או אף אחת", async () => {
@@ -135,6 +142,13 @@ describe("fetchReturnInfo", () => {
     expect(await fetchReturnInfo("k", honeymoon, "token-1768")).toEqual({
       time: "2027-10-15 12:25",
       airline: "ITA",
+      layovers: [
+        {
+          airport: "FCO",
+          name: "Leonardo da Vinci International Airport",
+          minutes: 215,
+        },
+      ],
     });
     expect(sentParams().departure_token).toBe("token-1768");
   });

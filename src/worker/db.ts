@@ -5,7 +5,7 @@
 // פעולות של אדם מוגבלות ל-chat ID שלו, ופעולות של חיפוש למספר הפנימי.
 
 import type { D1Database } from "@cloudflare/workers-types";
-import type { FlightDeal } from "../core/types.js";
+import type { FlightDeal, Layover } from "../core/types.js";
 import { DEFAULT_SETTINGS, type WatchSettings } from "../bot/commands.js";
 
 export const MAX_PEOPLE = 8;
@@ -277,6 +277,10 @@ export interface SearchRecord {
   deals: FlightDeal[];
 }
 
+// "VIE 130, DXB 90", או null בטיסה ישירה
+const layoverText = (layovers: Layover[] = []): string | null =>
+  layovers.map((l) => `${l.airport} ${l.minutes}`).join(", ") || null;
+
 function insertSearch(
   db: D1Database,
   id: string,
@@ -324,8 +328,9 @@ export async function saveResult(
       db
         .prepare(
           `INSERT INTO offers (search_id, price, airline, flight_numbers,
-             depart_time, arrive_time, duration_min, stops, return_time, return_airline)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             depart_time, arrive_time, duration_min, stops, return_time, return_airline,
+             layovers, return_layovers)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -338,6 +343,8 @@ export async function saveResult(
           d.stops ?? null,
           d.returnTime ?? null,
           d.returnAirline ?? null,
+          layoverText(d.layovers),
+          layoverText(d.returnLayovers),
         ),
     ),
     db

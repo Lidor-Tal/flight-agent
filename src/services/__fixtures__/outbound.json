@@ -33,7 +33,14 @@
       ],
       "total_duration": 970,
       "price": 1768,
-      "departure_token": "token-1768"
+      "departure_token": "token-1768",
+      "layovers": [
+        {
+          "duration": 130,
+          "name": "Vienna International Airport",
+          "id": "VIE"
+        }
+      ]
     },
     {
       "flights": [
@@ -68,7 +75,14 @@
       ],
       "total_duration": 1005,
       "price": 1834,
-      "departure_token": "token-1834"
+      "departure_token": "token-1834",
+      "layovers": [
+        {
+          "duration": 115,
+          "name": "Munich International Airport",
+          "id": "MUC"
+        }
+      ]
     }
   ],
   "other_flights": [

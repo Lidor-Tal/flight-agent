@@ -2,11 +2,23 @@
 //  flightMessage.ts — טקסט ההודעה על טיסה
 // ============================================================
 
-import type { FlightDeal, IlsRate } from "../core/types.js";
+import type { FlightDeal, IlsRate, Layover } from "../core/types.js";
 
 // טקסט שמגיע מבחוץ, כמו שם חברת תעופה, לא יכול להפוך לעיצוב או לקישור בהודעה
 const escapeHtml = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const hoursAndMinutes = (min: number): string =>
+  `${Math.floor(min / 60)}ש ${min % 60}ד`;
+
+// שורה לכל קונקשן, או כלום בטיסה ישירה
+const layoverLines = (layovers: Layover[] = []): string =>
+  layovers
+    .map(
+      (l) =>
+        `\n⏱️ המתנה: ${hoursAndMinutes(l.minutes)} ב-${escapeHtml(l.name)} (${escapeHtml(l.airport)})`,
+    )
+    .join("");
 
 // --- בניית טקסט ההודעה לטלגרם ---
 // גם זו פונקציה טהורה — מקבלת טיסה ומחזירה מחרוזת. קלה לבדיקה.
@@ -48,13 +60,13 @@ export function buildMessage(
   const durationText =
     d.durationMin === undefined
       ? ""
-      : ` · ${Math.floor(d.durationMin / 60)}ש ${d.durationMin % 60}ד`;
-  const outboundLine = `🛫 הלוך: ${escapeHtml(d.airline)} — ${d.departTime}${stopsText}${durationText}`;
+      : ` · ${hoursAndMinutes(d.durationMin)}`;
+  const outboundLine = `🛫 הלוך: ${escapeHtml(d.airline)} — ${d.departTime}${stopsText}${durationText}${layoverLines(d.layovers)}`;
 
   // שורת החזור — רק אם הבאנו את פרטי החזור. מציגה את החברה של החזור
   // (ולא של ההלוך!), כי בטיסה הלוך-חזור הן יכולות להיות שונות.
   const returnLine = d.returnTime
-    ? `\n🛬 חזור: ${d.returnAirline ? escapeHtml(d.returnAirline) + " — " : ""}${d.returnTime}`
+    ? `\n🛬 חזור: ${d.returnAirline ? escapeHtml(d.returnAirline) + " — " : ""}${d.returnTime}${layoverLines(d.returnLayovers)}`
     : "";
 
   // מחיר: הסכום מ-SerpApi הוא כבר לכל הנוסעים (כי שולחים adults).

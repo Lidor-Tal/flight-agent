@@ -72,4 +72,20 @@ describe("buildMessage", () => {
     const msg = buildMessage({ ...sampleDeals[0], airline: "<a href='x'>A&B" }, "TLV", "BKK");
     expect(msg).toContain("&lt;a href='x'&gt;A&amp;B");
   });
+
+  it("מציג כל קונקשן מתחת לטיסה שלו, ושום דבר בטיסה ישירה", () => {
+    const vienna = { airport: "VIE", name: "Vienna", minutes: 130 };
+    const dubai = { airport: "DXB", name: "Dubai", minutes: 60 };
+    const deal = { ...sampleDeals[0], returnTime: "2026-09-06 10:00" };
+    const msg = buildMessage(
+      { ...deal, layovers: [vienna, dubai], returnLayovers: [dubai] },
+      "TLV",
+      "BKK",
+    );
+    const [outbound, inbound] = msg.split("🛬");
+    expect(outbound).toContain("המתנה: 2ש 10ד ב-Vienna (VIE)");
+    expect(outbound).toContain("המתנה: 1ש 0ד ב-Dubai (DXB)");
+    expect(inbound.match(/המתנה/g)).toHaveLength(1);
+    expect(buildMessage({ ...deal, layovers: [] }, "TLV", "BKK")).not.toContain("המתנה");
+  });
 });

@@ -80,6 +80,8 @@ In Hebrew, short and friendly. No match is not an error, so it never sounds like
 
 If the exchange rate is unavailable, prices appear in euros only.
 
+Flights with a stop show the waiting time and airport of each stop, outbound and return.
+
 ## 5. Architecture
 
 ```
@@ -119,7 +121,7 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 | --- | --- |
 | `watches` | Chat ID, trip settings, paused or not, next search time, last manual search, failures in a row. The page link token is added in Phase 2 |
 | `searches` | Watch, time, route and dates searched, source, outcome, typical range, exchange rate, Google Flights link |
-| `offers` | Search, price, airline, flight numbers, departure, landing, duration, stops, return details for the top offer |
+| `offers` | Search, price, airline, flight numbers, departure, landing, duration, stops, layover airports and waiting times, return details for the top offer |
 | `updates` | Telegram update IDs already handled. Cleared after two days |
 | `senders` | Chat ID, message count, wrong invite codes. Cleared after two quiet days, or on `/stop yes` |
 

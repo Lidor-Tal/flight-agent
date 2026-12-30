@@ -30,7 +30,14 @@
         }
       ],
       "total_duration": 1125,
-      "price": 1768
+      "price": 1768,
+      "layovers": [
+        {
+          "duration": 215,
+          "name": "Leonardo da Vinci International Airport",
+          "id": "FCO"
+        }
+      ]
     },
     {
       "flights": [
@@ -62,7 +69,14 @@
         }
       ],
       "total_duration": 1135,
-      "price": 1961
+      "price": 1961,
+      "layovers": [
+        {
+          "duration": 275,
+          "name": "Vienna International Airport",
+          "id": "VIE"
+        }
+      ]
     },
     {
       "flights": [
@@ -94,7 +108,14 @@
         }
       ],
       "total_duration": 1135,
-      "price": 2021
+      "price": 2021,
+      "layovers": [
+        {
+          "duration": 180,
+          "name": "Zurich Airport",
+          "id": "ZRH"
+        }
+      ]
     }
   ]
 }

@@ -50,7 +50,9 @@ CREATE TABLE offers (
   duration_min INTEGER,
   stops INTEGER,
   return_time TEXT,
-  return_airline TEXT
+  return_airline TEXT,
+  layovers TEXT, -- "VIE 130, DXB 90": שדה התעופה ודקות ההמתנה
+  return_layovers TEXT
 );
 CREATE INDEX offers_by_search ON offers (search_id);
 

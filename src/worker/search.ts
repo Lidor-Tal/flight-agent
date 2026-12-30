@@ -114,6 +114,7 @@ async function search(
   ]);
   cheapest.returnTime = ret?.time;
   cheapest.returnAirline = ret?.airline;
+  cheapest.returnLayovers = ret?.layovers;
 
   await db.saveResult(env.DB, watch, now, {
     outcome: "found",

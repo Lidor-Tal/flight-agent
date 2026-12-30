@@ -4,7 +4,7 @@
 // הקובץ לא קורא משתני סביבה. פרטי הטיול מגיעים כפרמטר בכל קריאה,
 // ולכן אותו קוד יכול לשרת כמה אנשים, גם ב-GitHub Actions וגם ב-Cloudflare.
 
-import type { FlightDeal } from "../core/types.js";
+import type { FlightDeal, Layover } from "../core/types.js";
 import { pickCheapestOffer } from "../core/filters.js";
 
 // פרטי חיפוש אחד
@@ -51,6 +51,14 @@ function buildSearchUrl(apiKey: string, s: SearchSettings): URL {
   return url;
 }
 
+// בטיסה ישירה SerpApi לא מחזיר layovers בכלל
+const readLayovers = (offer: any): Layover[] =>
+  (offer.layovers ?? []).map((l: any) => ({
+    airport: l.id,
+    name: l.name,
+    minutes: l.duration,
+  }));
+
 export interface SearchResult {
   deals: FlightDeal[];
   typicalRange?: [number, number]; // טווח המחירים הרגיל לפי Google Flights
@@ -87,6 +95,7 @@ export async function searchFlights(
         .map((leg: any) => leg.flight_number)
         .filter(Boolean)
         .join(", "),
+      layovers: readLayovers(offer),
       durationMin: offer.total_duration,
     };
   });
@@ -102,7 +111,9 @@ export async function fetchReturnInfo(
   apiKey: string,
   settings: SearchSettings,
   departureToken: string,
-): Promise<{ time: string; airline: string } | undefined> {
+): Promise<
+  { time: string; airline: string; layovers: Layover[] } | undefined
+> {
   const url = buildSearchUrl(apiKey, settings);
   url.searchParams.set("departure_token", departureToken); // זה מה שמבקש את החזור
   const res = await fetch(url);
@@ -121,6 +132,7 @@ export async function fetchReturnInfo(
   return {
     time: firstReturnLeg.departure_airport.time,
     airline: firstReturnLeg.airline,
+    layovers: readLayovers(cheapestReturn),
   };
 }
 

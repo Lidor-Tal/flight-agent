@@ -2,6 +2,13 @@
 //  types.ts — הטיפוסים המשותפים לכל חלקי הפרויקט
 // ============================================================
 
+// המתנה בין שתי טיסות
+export interface Layover {
+  airport: string; // "VIE"
+  name: string; // "Vienna International Airport"
+  minutes: number;
+}
+
 // טיפוס שמתאר טיסה אחת אחרי שעיבדנו אותה
 export interface FlightDeal {
   price: number;
@@ -12,6 +19,8 @@ export interface FlightDeal {
   returnAirline?: string; // החברה של החזור — מתמלא אחרי הקריאה השנייה
   destination?: string; // חדש: קוד היעד של הדיל (LCA/RHO/HER) — לתמיכה בכמה יעדים
   stops?: number; // חדש: מספר עצירות בהלוך (0 = ישיר)
+  layovers?: Layover[]; // ההמתנות בהלוך
+  returnLayovers?: Layover[]; // ההמתנות בחזור — מתמלא אחרי הקריאה השנייה
   arriveTime?: string; // שעת הנחיתה ביעד, שעון מקומי
   flightNumbers?: string; // "OS 82, OS 7"
   durationMin?: number; // חדש: משך ההלוך בדקות — בלי זה "הזול ביותר" יכול להיות מלכודת של 35 שעות

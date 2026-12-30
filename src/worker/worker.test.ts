@@ -265,15 +265,15 @@ describe("חיפוש", () => {
     expect(await say(A, "/search")).toEqual([botMessages.alreadySearched]);
     await tick();
     const text = sent.at(-1)!.text;
-    for (const part of ["הזולה ביותר כרגע", "1768 EUR (₪6,542)", "Austrian", "חזור: ITA", "1700–2600"])
+    for (const part of ["הזולה ביותר כרגע", "1768 EUR (₪6,542)", "Austrian", "חזור: ITA", "1700–2600", "המתנה: 2ש 10ד", "המתנה: 3ש 35ד"])
       expect(text).toContain(part);
     expect(new URL(serpCalls[0]).searchParams.get("adults")).toBe("2");
     expect(await env.DB.prepare("SELECT outcome, typical_high, ils_rate FROM searches").first()).toEqual({
       outcome: "found", typical_high: 2600, ils_rate: 3.7,
     });
     expect(
-      await env.DB.prepare("SELECT flight_numbers, arrive_time, return_airline FROM offers ORDER BY price LIMIT 1").first(),
-    ).toEqual({ flight_numbers: "OS 82, OS 7", arrive_time: "2027-09-24 14:50", return_airline: "ITA" });
+      await env.DB.prepare("SELECT flight_numbers, arrive_time, return_airline, layovers, return_layovers FROM offers ORDER BY price LIMIT 1").first(),
+    ).toEqual({ flight_numbers: "OS 82, OS 7", arrive_time: "2027-09-24 14:50", return_airline: "ITA", layovers: "VIE 130", return_layovers: "FCO 215" });
 
     at(T0 + 24 * 60 * MIN);
     expect(await say(A, "/search")).toEqual([botMessages.searchStarted]);

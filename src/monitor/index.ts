@@ -199,6 +199,7 @@ async function main() {
       if (ret) {
         cheapest.returnTime = ret.time;
         cheapest.returnAirline = ret.airline;
+        cheapest.returnLayovers = ret.layovers;
       }
     }
 
