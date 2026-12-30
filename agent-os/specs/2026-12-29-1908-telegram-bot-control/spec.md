@@ -1,120 +1,212 @@
-# Personal Flight Bot: Telegram, Flight Page and Smart Ranking
+# Personal Flight Bot: Full Specification
 
-Status: **approved 2026-12-29.** Part A is built. Next: Phase 1, one step at a time
+Status: Phase 0 built. Phases 1 and 2 specified, not started. Progress and time: [progress.md](progress.md)
 
-## Goal
+## 1. What we're building
 
-1. Prices show in euros and shekels, using a daily exchange rate.
-2. People join the bot by message, and each sets their own flight search.
-3. Each person has a private page with their best flights and price history.
+A personal flight-watching system for the owner and up to 8 invited people. Each person:
 
-A personal system for the owner and a few invited people, not a public product.
+1. Joins through an invite link in Telegram
+2. Sets their own trip by message
+3. Gets a short Telegram update twice a week, in euros and shekels
+4. Opens a private page with their best flights and price history
+
+It is not a public product: no open sign-up, no payments, no booking inside the system.
 
 | Phase | Delivers |
 | --- | --- |
-| 0 | Shekel prices, clear failure message, return flight that fits the price. **Built** |
-| 1 | Telegram bot, invites, search budget, saving results (Part B) |
-| 2 | Flight page and smart ranking (Part C) |
-| Later | A second price source. Needs research, not specified here |
+| 0 | Shekel prices, friendlier messages, return flight that fits the price. **Built** |
+| 1 | Telegram bot: invites, personal search, search budget, saved results |
+| 2 | Flight page and smart ranking |
+| Later | See "How it grows" |
 
-## Part A: Shekel prices
+## 2. Checked against real data (2026-12-29)
 
-Applies to every price message, including the honeymoon monitor.
+One real search, TLV to BKK, Sep 23 to Oct 15 2027, 2 adults, up to one stop:
 
-```
-💰 מחיר הלוך-חזור ל-2 נוסעים: 1100 EUR (₪3,893)
-👤 בערך לכל אחד: ~550 EUR (₪1,947)
-💱 שער יומי: 1 EUR = 3.54 ₪ (2026-12-29)
-```
-
-- Rate source: Frankfurter (`api.frankfurter.dev`), free, no key. Fetched on every run
-- Shekels also appear next to the run average and the target price
-- The rate is a reference rate, updated on working days. A card or airline will charge slightly differently
-- If the rate can't be fetched, the message is sent in euros only
-- Target prices are still set in euros
-
-## Part B: Bot commands
-
-| Command | Does |
+| Question | Answer |
 | --- | --- |
-| `/start <code>` | Join. The code comes from an invite link you share |
-| `/stop` | Leave, and delete that person's data |
-| `/status` | Show current settings, next search and searches left this month |
-| `/from TLV` | Origin. Default TLV |
-| `/to BKK` | Destination, one airport |
-| `/dates 2027-09-01 2027-09-23` | Departure and return |
-| `/price 1100` | Target price in euros for the whole group |
-| `/people 2` | Passengers. Default 1 |
-| `/stops 1` | Maximum stops. Default 0 |
-| `/duration 18` | Longest outbound flight in hours. `/duration off` removes it |
-| `/search` | Search now, once a day per person |
-| `/help` | List the commands |
+| Search allowance | 250 a month. 239 left on the day |
+| Does the first price cover the round trip? | Yes. Offers are marked "Round trip", and the cheapest return came to the same total |
+| Landing time and flight number? | Included for every offer |
+| Link to Google Flights? | Included in the response |
+| Typical price range? | Included: €1,700 to €2,600, with a low/typical/high level |
+| Ready-made price history? | Not in this response, so we collect our own |
+| Fits Cloudflare's 10 ms limit? | Very likely. The response was 31 KB and took about 0.1 ms to read on a PC. Confirm after deployment |
 
-- Replies are in Hebrew and arrive within seconds. `/search` results follow within a few minutes
+The cheapest offer was €1,768 for two. The honeymoon target was raised from €1,100 to €1,700, the bottom of the typical range.
+
+## 3. Bot commands
+
+| Command | Does | Allowed values |
+| --- | --- | --- |
+| `/start <code>` | Join, from the invite link | Valid code, fewer than 8 people |
+| `/from TLV` | Origin. Default TLV | 3-letter airport code |
+| `/to BKK` | Destination | 3-letter code, different from origin |
+| `/dates 2027-09-23 2027-10-15` | Departure and return | Real dates, from tomorrow, return after departure, within 330 days |
+| `/people 2` | Passengers. Default 1 | 1 to 9 |
+| `/price 1700` | Target for the whole group, in euros. Optional | Whole number above 0 |
+| `/stops 1` | Maximum stops. Default 0 | 0, 1 or 2 |
+| `/duration 18` | Longest outbound flight. `off` removes it | 1 to 60 hours |
+| `/search` | Search now | Once a day |
+| `/status` | Settings, next search, chat ID | |
+| `/stop` | Leave and delete all data | Asks to confirm with `/stop yes` |
+| `/help` | List the commands | |
+| `/newlink` | Replace the page link (Phase 2) | |
+| `/style balanced` | Ranking preference (Phase 2) | `cheap`, `balanced`, `comfort` |
+
+Rules:
+
+- One watch per person: one route, one pair of dates
 - Searching starts once destination and dates are set
-- No match is not an error: the reply is friendly and says the search continues. A real failure says prices couldn't be checked this time
-- Invalid input changes nothing and gets a reply with a correct example
-- After the departure date passes, searches stop and the person is told
-- One watch per person: one route and one pair of dates
-- A group chat counts as one person. Anyone in the group can change its search
+- Invalid input changes nothing. The reply shows a correct example
+- A group chat counts as one person, and anyone in it can change the search
+- People who haven't joined get one reply: the bot is by invitation
 
-## Search budget
+## 4. Messages
 
-SerpApi's free plan now lists 250 searches a month and 50 an hour. Our docs say 100, so the actual allowance on this account is checked first.
+In Hebrew, short and friendly. No match is not an error, so it never sounds like one.
+
+| Situation | Message |
+| --- | --- |
+| At or below target | ✈️ Good flight found, with details |
+| Above target, or no target set | 📊 Cheapest right now, with details and the typical price range |
+| Flights exist, none match | 🔎 No exact match yet, we keep looking |
+| Nothing published for the dates | 🔎 Not on sale yet, we keep checking |
+| Search failed twice | ⏳ Couldn't check prices this time, we'll try again |
+| Monthly budget reached | ⏳ Searches are paused until the monthly allowance renews |
+| Departure date reached | 🧳 The trip date is here, searching has stopped |
+
+If the exchange rate is unavailable, prices appear in euros only.
+
+## 5. Architecture
+
+```
+Telegram message ──> Cloudflare Worker ──> D1 database
+Every minute ──────> Worker takes one person who is due
+                       └─> SerpApi ──> filter, save ──> Telegram
+Page link ─────────> Worker reads D1 ──> flight page (Phase 2)
+```
+
+- One Worker and one D1 database, on Cloudflare's free plan
+- Automatic searches run on Sundays and Wednesdays from 07:00 UTC, after the honeymoon monitor
+- `/search` marks the person as due, and results usually arrive within a few minutes
+- The next search time is saved before searching, so a crash can't repeat and burn searches
+- Filtering, messages and SerpApi code are shared with the existing agent, not copied
+- The honeymoon monitor stays on GitHub Actions
+
+### Data
+
+| Table | Holds |
+| --- | --- |
+| `watches` | Chat ID, page link token, trip settings, state, next search time, last manual search |
+| `searches` | Watch, time, route and dates searched, source, outcome, typical range, exchange rate, Google Flights link |
+| `offers` | Search, price, airline, flight numbers, departure, landing, duration, stops, return details for the top offer |
+| `updates` | Telegram update IDs already handled. Cleared after two days |
+
+- `searches` keeps the route, dates and passengers, so changing a trip doesn't mix two price histories
+- `outcome` separates found, no match, not on sale and failed
+- `source` is saved from day one, ready for a second price source
+
+## 6. Search budget
 
 | Use | Searches a month |
 | --- | --- |
-| Honeymoon monitor | ~52 |
-| 8 people × 2 automatic searches a week × 2 calls | ~139 |
-| Left for `/search` | ~59 |
+| Honeymoon monitor | ~52, up to 60 |
+| 8 people × 2 a week × 2 calls | ~139, up to 144 |
+| Left for `/search` | ~59, at least 46 |
 
-- Maximum 8 people. If the account allows only 100, this drops to 2
-- Before each bot search, SerpApi's free account endpoint is checked. Bot searches pause when 60 or fewer remain, which protects the honeymoon monitor
+- The remaining allowance is checked before every bot search. This check is free
+- Bot searches pause when 60 or fewer remain, which protects the honeymoon monitor
+- Every person added costs about 17 searches a month
 
-## How it works
+## 7. When things go wrong
 
-```
-Telegram message ──> Cloudflare Worker ──> D1 database (settings per person)
-Every minute ──────> Worker takes one person who is due
-                       └─> SerpApi ──> filter + message ──> Telegram
-```
+| Problem | What happens |
+| --- | --- |
+| SerpApi fails | One retry an hour later, then wait for the next scheduled search |
+| Person blocked the bot | Their watch pauses, so no searches are wasted. `/start` resumes it |
+| Telegram sends the same message twice | Handled once, using the update ID |
+| Same watch fails three times in a row | The owner gets a message |
+| Error in one person's search | Others are not affected |
 
-- The Worker and D1 run on Cloudflare's free plan
-- `/search` only marks the person as due. The every-minute job does the searching, one person at a time, which fits the free plan's limits
-- The next search time is saved before searching, so a failure can't repeat and burn searches
-- The honeymoon monitor stays on GitHub Actions
-- Existing filtering and message code is reused, not copied
+## 8. Security
 
-### Saved from Phase 1
+Built in layers, each shipped with the phase it protects. Nothing goes live before its layer is in place.
 
-History can't be collected afterwards, so every bot search saves its matching flights even before the page exists:
+### Layer 1: Project and GitHub (before the bot)
 
-- Time of search, source (`serpapi`), price, currency
-- Outbound airline, flight number, departure, landing, duration and stops
-- Return flight, for the one offer where it was looked up
-- Whether the search succeeded, so a failure isn't mistaken for "no flights"
+- No keys, codes, chat IDs or personal trips in the repo or in public logs. Today a failed send prints the chat ID to the Actions log, which is public. This gets fixed here
+- Workflows get read-only access to the repo, and install the exact locked package versions
+- Outside GitHub Actions are pinned to an exact version
+- Known package vulnerabilities are checked and fixed
+- GitHub secret scanning and push protection are on
+- Two-step login on GitHub, Cloudflare, SerpApi and Telegram where offered
 
-### Privacy and security
+### Layer 2: Bot (ships with Phase 1)
 
-- The repo is public: no chat IDs, invite codes or personal trips are stored in it
-- Joining needs the invite code, so strangers can't use up the searches
-- Only requests carrying Telegram's webhook secret are accepted
-- Stored per person: chat ID, search settings, search times and search results. `/stop` deletes all of it
+Every Telegram request passes these checks in order, before any command runs:
 
-## Part C: Flight page and smart ranking
+1. Correct method, path and size
+2. Telegram's webhook secret matches
+3. Update not already handled
+4. Sender has joined, or is joining with a valid code
+5. Sender is within the message limit: 20 a minute
+6. Command values are valid
 
-The Telegram message stays short and links to the person's page.
+Also:
 
-**The page shows:**
+- Every database query is limited to the sender's own chat ID, and values are never pasted into query text
+- Wrong invite codes: 5 tries, then a one-hour block. The code can be replaced at any time
+- Keys live only in Cloudflare secrets
+- Text from users and airlines is escaped in messages
+- Errors shown to people contain no technical details. Logs contain no keys, and an internal watch number instead of a chat ID
+- `/stop yes` deletes settings, searches, offers and the page
 
-- Up to three best flights from the latest search, each with a short reason: "€100 more, but 6 hours shorter"
+### Layer 3: Page middleware (ships with Phase 2)
+
+One middleware in front of every page request, so no page can skip it:
+
+| Check | Does |
+| --- | --- |
+| Method and path | Only page views are allowed. Everything else is refused |
+| Request limit | Per visitor, to stop link guessing and flooding |
+| Link token | At least 128 random bits. A wrong or deleted link gets the same "not found" |
+| Data scope | The page receives only the watch that belongs to the token |
+| Security headers | HTTPS only, no outside scripts, no embedding in other sites, no link leaking to other sites |
+| Privacy | Not stored by shared caches, not indexed by search engines |
+
+- `/newlink` replaces a page link that was shared by mistake
+- The page is view only. Changes are made in Telegram
+
+### Layer 4: Future (only if the page allows changes or more people join)
+
+- Sign-in through Telegram, verified on the server, with expiring sessions
+- Protection against forged requests on every change
+- Separate owner and member permissions
+- A log of sensitive actions: joining, leaving, changing a link
+- A full security review before opening the system beyond invited people
+
+### If a key leaks
+
+1. Replace the key at its source: BotFather, SerpApi or Cloudflare
+2. Update it in GitHub and Cloudflare secrets
+3. Check SerpApi usage and recent bot activity
+4. For the bot, also replace the webhook secret and invite code
+
+## 9. Flight page and ranking (Phase 2)
+
+The page shows, in Hebrew and sized for a phone:
+
+- Up to three best flights from the latest search, each with a reason: "€100 more, but 6 hours shorter"
 - Up to three good finds from earlier searches, marked with the date found, since they may be gone
-- A price graph and the search history
-- Prices in euros and shekels, and a button to Google Flights
+- A price graph, with the typical price range behind it
+- Search history
+- A button to Google Flights
 
-**Access:** a long random link per watch, view only, no login. Anyone with the link can see the page, so it shows no name or chat ID and asks search engines not to index it. Served by the same Worker.
+**Access:** a long random link per watch, view only, no login. Anyone with the link can open it, so it shows no name or chat ID, and search engines are asked not to index it.
 
-**Ranking:** a plain formula, no AI, that turns everything into money. Lowest wins:
+**Ranking:** a plain formula, no AI. Lowest wins:
 
 ```
 true cost = price
@@ -122,58 +214,70 @@ true cost = price
           + people × trip days lost × day value
 ```
 
-- Days lost: nights between departure and landing dates, plus one if landing after 16:00 local time
-- Stops count through the hours they add
-- `/style` sets the values. These are starting guesses, to be tuned on real results:
-
 | `/style` | Hour value | Day value |
 | --- | --- | --- |
 | `cheap` | €5 | €20 |
 | `balanced` (default) | €10 | €40 |
 | `comfort` | €20 | €80 |
 
-- The first version ranks by the outbound flight only. Return details are fetched for the top flight alone, which keeps it at 2 searches. Doing it for all three would take 4
-- A flight missing its duration or landing time is still shown, ranked after complete ones
+- Days lost: nights between departure and landing dates, plus one if landing after 16:00 local time
+- The values are starting guesses, to be tuned on real results
+- Ranking uses the outbound flight only. Return details are fetched for the top flight, which keeps a search at 2 calls. All three would take 4
+- The same flight never appears twice in a list
+- A flight with missing details is still shown, after the complete ones
 
-## Tasks
+## 10. Testing
 
-### Phase 1
+**Automatic, no network, on every change:**
 
-1. ~~**Shekel prices**~~ Done, with the two Phase 0 fixes
-2. **Check the SerpApi allowance** and correct "100" in the README, roadmap and `serpapi-quota` standard
-3. **Move SerpApi calls** from `src/index.ts` to `src/serpApi.ts`, taking settings as arguments. No behaviour change
-4. **Commands.** Parsing and validation as pure functions, with tests
-5. **Worker.** Webhook, D1 tables, every-minute job, search limits, saving results, tests
-6. **Deploy and test live** (needs you, see below)
-7. **Docs.** README, tech stack, roadmap
+| Area | Covers |
+| --- | --- |
+| Commands | Every command, valid and invalid values, date edge cases |
+| Search code | Fixtures cut from the real response, missing fields, errors |
+| Budget | 61, 60 and 0 searches left, `/search` twice in a day |
+| Database | Two people never see or change each other's data, `/stop yes` leaves nothing behind |
+| Webhook | Wrong secret, repeated update, unknown sender, ninth person, message limit, repeated wrong codes |
+| Messages | One test per row in section 4 |
+| Ranking | Each style, ties, missing data, landing just before and after 16:00 |
+| Page | No results yet, escaped text |
+| Page middleware | Wrong, deleted and replaced links, refused methods, request limit, every security header |
+| Logs | No keys or chat IDs in any output |
 
-### Phase 2
+**Live, before Phase 1 is done:**
 
-8. **Ranking.** Pure functions with tests, and `/style`
-9. **Page.** Best flights, earlier finds, graph, history
-10. **Link** in the Telegram message, live test, docs
+1. The owner joins, sets a trip and gets a real price
+2. A second person joins by link and gets a different result
+3. Someone without the code is refused
+4. The Cloudflare dashboard shows no processing-limit errors
+5. An automatic search arrives without anyone asking
+6. The honeymoon monitor still sends its messages
 
-## What you need to do
+**Live, before Phase 2 is done:** the link opens on a phone, shows only that person's flights, and the prices match the Telegram message.
 
-- Create a free Cloudflare account and run `npx wrangler login`
-- Enter the SerpApi key, bot token and invite code as Cloudflare secrets
-- Send the invite link to people
+## 11. Tasks
 
-## Done when
+**Phase 1:** (1) project security, layer 1, (2) search code takes settings as arguments, (3) commands, (4) database and Worker with security layer 2, (5) deploy, (6) live test, (7) docs
 
-- A price message shows euros and shekels, and still arrives when the rate service is down
-- A second person joins by link, sets a trip and gets their own result
-- Someone without the code can't join
-- The honeymoon monitor behaves as before, apart from the Phase 0 changes
-- Phase 2: each person's link opens only their own flights, and every ranked flight shows its reason
-- All tests pass
+**Phase 2:** (8) ranking and `/style`, (9) security middleware, layer 3, (10) page, (11) link in messages, live test and docs
 
-## Risks
+**Needed from the owner:** `npx wrangler login`, entering the secrets, and inviting a second person for the test.
 
-- **Unverified API details:** one real response must confirm that the first price covers the round trip, that landing time and flight number are included, and whether `price_insights` gives ready-made price history
-- **Free CPU limit:** Cloudflare allows 10 ms of processing per run. One search at a time should fit, but it must be measured with a real response in task 5. If it doesn't fit, searches move to GitHub Actions, with no trip details printed, since those logs are public
-- **Chat ID lookup:** once the bot is connected, the `getUpdates` method in the README stops working. `/status` will show the chat ID instead
+## 12. How it grows
 
-## Not included
+Each step has a trigger, so nothing is built before it's needed:
 
-Several destinations or date ranges per person, Telegram buttons, payment or booking inside the system, open sign-up, a second price source, and moving the honeymoon monitor to the bot.
+| Step | When | Needs |
+| --- | --- | --- |
+| Alert only when the price drops | People say there are too many messages | A few weeks of history |
+| Move the honeymoon monitor into the bot | Phase 1 has run well for a month | Several date windows per person |
+| Sharing results between people | Two people search for the same flight | Matching on route, dates, passengers and filters |
+| More than 8 people | Someone is waiting to join | A paid SerpApi plan, or one search a week |
+| Changing the trip from the page | People find commands inconvenient | Security layer 4, starting with Telegram sign-in |
+| A second price source | Google Flights misses prices people find elsewhere | Research: access, cost, baggage differences |
+
+## 13. Known limits
+
+- The exchange rate is a reference rate, updated on working days. Cards and airlines charge slightly differently
+- Prices can change between the message and the booking
+- Baggage isn't compared
+- After the bot is connected, the README's `getUpdates` method stops working. `/status` shows the chat ID instead

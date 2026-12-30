@@ -1,0 +1,36 @@
+# Progress
+
+Updated: 2026-12-29. Specification: [spec.md](spec.md)
+
+Times are rough. "Build" is Claude's working time, including tests. "Owner" is hands-on time.
+
+| # | Step | Status | Build | Owner |
+| --- | --- | --- | --- | --- |
+| **0** | **Base** | | | |
+| 0.1 | Honeymoon monitor on GitHub | ✅ Done | | |
+| 0.2 | Shekel prices, friendlier messages, matching return flight | ✅ Done | | |
+| 0.3 | SerpApi allowance and real response checked | ✅ Done | | |
+| 0.4 | Cloudflare account | ✅ Done | | |
+| 0.5 | Honeymoon message with a price arrived in Telegram | ⏳ Owner to confirm | | 2 min |
+| **1** | **Bot** | | | |
+| 1.1 | Project security: logs, workflow access, packages (layer 1) | ⬜ Next | ~10 min | 10 min |
+| 1.2 | Search code takes settings as arguments | ⬜ | ~5 min | |
+| 1.3 | Commands | ⬜ | ~10 min | |
+| 1.4 | Database and Worker, with bot security (layer 2) | ⬜ | ~25 min | |
+| 1.5 | Deploy: login, secrets, connect Telegram | ⬜ | ~10 min | 30 min |
+| 1.6 | Live test with a second person | ⬜ | ~10 min | 20 min |
+| 1.7 | Docs | ⬜ | ~5 min | |
+| **2** | **Flight page** | | | |
+| 2.1 | Ranking and `/style` | ⬜ | ~10 min | |
+| 2.2 | Page security middleware (layer 3) | ⬜ | ~10 min | |
+| 2.3 | Page | ⬜ | ~15 min | 10 min |
+| 2.4 | Link in messages, live test, docs | ⬜ | ~10 min | 10 min |
+| **Later** | **Only when needed** | | | |
+| 3.1 | Sign-in and permissions (layer 4), if the page allows changes | ⬜ | Not estimated | |
+
+**Total left for phases 1 and 2:** about 2 hours of build and 1.5 hours from the owner, plus time to review before each push.
+
+**Waiting that can't be shortened:**
+
+- 3 to 4 days to see an automatic search arrive
+- 2 to 3 weeks before the price graph shows anything useful

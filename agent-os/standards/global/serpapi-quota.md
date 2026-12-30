@@ -9,7 +9,7 @@ searches/month = destinations × windows × 2 × runs/month
 1 destination × 6 windows × 2 × ~4.3 weekly runs ≈ 52
 ```
 
-- Free quota: 100/month, shared by **all** monitors using the same `SERPAPI_KEY`
+- Free quota: 250/month, shared by **all** monitors using the same `SERPAPI_KEY`
 - Adding a monitor: sum every active workflow, not just the new one
 - Over quota: reduce cron frequency first, then cut destinations or windows
 - Manual runs (`workflow_dispatch`) and local runs count too

@@ -57,7 +57,7 @@ Delete a trip's workflow once its dates have passed, or it keeps using searches.
 
 ### SerpApi quota
 
-The free plan allows 100 searches a month, shared by every workflow using the
+The free plan allows 250 searches a month, shared by every workflow using the
 same key. Work out the total before choosing a schedule:
 
 ```
