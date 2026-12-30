@@ -100,16 +100,16 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 
 | Part | Runs on | Files | Step |
 | --- | --- | --- | --- |
-| Shared: search, filters, messages, exchange rate | Both | `src/serpApi.ts`, `src/flightLogic.ts` | ✅ |
-| Honeymoon monitor | GitHub Actions | `src/index.ts`, `.github/workflows/` | ✅, moves to Cloudflare in 1.8 |
-| Commands: read a message, check its values | Cloudflare | `src/commands.ts` | 1.3 |
+| Shared: search, filters, messages, exchange rate | Both | `src/core/`, `src/services/`, `src/messages/` | ✅ |
+| Honeymoon monitor | GitHub Actions | `src/monitor/`, `.github/workflows/` | ✅, moves to Cloudflare in 1.8 |
+| Commands: read a message, check its values | Cloudflare | `src/bot/commands.ts` | ✅ Written, live from 1.5 |
 | Bot: webhook, security checks, schedule, database | Cloudflare | `src/worker/` | 1.4 |
-| Ranking | Cloudflare | `src/ranking.ts` | 2.1 |
+| Ranking | Cloudflare | `src/core/ranking.ts` | 2.1 |
 | Page middleware | Cloudflare | `src/worker/` | 2.2 |
 | Page components | Built on Cloudflare, shown in the browser | `src/page/` | 2.3 |
 
 - Outside services: SerpApi, Frankfurter, Telegram
-- Existing files stay where they are. New folders are created only in the step that needs them
+- Each folder has one job, and tests sit next to the file they cover. New folders are created only in the step that needs them
 - Page components: flight card, earlier find card, price graph, search history, Google Flights button, and an empty state for no results yet
 - The page's look is chosen at the start of step 2.3, from a mock-up the owner approves before any page code is written
 

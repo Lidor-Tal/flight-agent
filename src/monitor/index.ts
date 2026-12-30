@@ -5,14 +5,16 @@
 // כל פעולה מוסברת בהערה כדי שתבין מה קורה בכל שלב.
 
 import "dotenv/config"; // טוען את הקבצים מ-.env לתוך process.env
+import type { FlightDeal } from "../core/types.js";
+import { filterDeals } from "../core/filters.js";
+import { buildMessage } from "../messages/flightMessage.js";
+import { fetchIlsRate } from "../services/exchangeRate.js";
 import {
-  FlightDeal,
-  filterDeals,
-  buildMessage,
-  fetchIlsRate,
-  sendTelegram,
-} from "./flightLogic.js"; // הלוגיקה הנבדקת חיה בקובץ נפרד
-import { SearchSettings, searchFlights, fetchReturnInfo } from "./serpApi.js";
+  SearchSettings,
+  searchFlights,
+  fetchReturnInfo,
+} from "../services/serpApi.js";
+import { sendTelegram } from "../services/telegram.js";
 
 // --- 1. קוראים את ההגדרות מתוך קובץ ה-.env ---
 const {
@@ -67,15 +69,20 @@ requireEnv("TELEGRAM_BOT_TOKEN", TELEGRAM_BOT_TOKEN);
 requireEnv("TELEGRAM_CHAT_ID", TELEGRAM_CHAT_ID);
 
 // --- שולח הודעה אחת לכל הנמענים. כישלון אצל אחד לא מפיל את השאר. ---
-async function notify(text: string): Promise<void> {
+// אם אף נמען לא קיבל, הריצה מסומנת ככישלון כדי שזה ייראה ב-GitHub Actions.
+async function notify(text: string): Promise<boolean> {
+  let sent = 0;
   for (const [i, id] of CHAT_IDS.entries()) {
     try {
       await sendTelegram(TELEGRAM_BOT_TOKEN!, id, text);
+      sent++;
     } catch (err: any) {
       // הלוגים ב-GitHub ציבוריים, לכן מדפיסים מספר סידורי ולא את ה-chat ID
       console.error(`⚠️ שליחה לנמען ${i + 1} מתוך ${CHAT_IDS.length} נכשלה: ${err.message}`);
     }
   }
+  if (sent === 0) process.exitCode = 1;
+  return sent > 0;
 }
 
 // --- 2. מתרגם את משתני הסביבה להגדרות חיפוש ליעד אחד ---
@@ -207,8 +214,8 @@ async function main() {
       avg,
       ilsRate,
     );
-    await notify(msg);
-    console.log(`📲 נשלחה התראה (${dest}) — ${cheapest.price}€, יעד ${target}€`);
+    const delivered = await notify(msg);
+    console.log(`${delivered ? "📲 נשלחה התראה" : "❌ ההתראה לא נשלחה"} (${dest}) — ${cheapest.price}€, יעד ${target}€`);
   }
 }
 

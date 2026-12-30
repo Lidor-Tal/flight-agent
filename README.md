@@ -112,25 +112,29 @@ and look for `"chat":{"id":...}` in the response.
 
 ## How it is built
 
-`src/flightLogic.ts` holds filtering, message building, the exchange rate lookup
-and the Telegram call.
-These functions take their inputs as arguments instead of reading the
-environment, so the tests can run them in isolation and stub `fetch` rather
-than calling Telegram for real. That separation is the reason the file exists.
+```
+src/
+  core/       types and filtering, no network
+  services/   SerpApi, exchange rate, Telegram
+  messages/   message text
+  monitor/    the scheduled agent, run by GitHub Actions
+  bot/        Telegram bot commands (in progress, not live yet)
+```
 
-`src/serpApi.ts` holds the two SerpApi calls. It takes the trip as an argument and
-reads no environment variables, so other programs can use it too.
+Tests sit next to the file they cover.
 
-`src/index.ts` loads and validates the configuration, runs the searches
-and coordinates delivery. For each destination it makes an outbound search, then
-a second call for the return leg of the cheapest match only. A failed
-destination or recipient does not stop the rest.
+Only `monitor/` reads environment variables. Everything else takes its inputs as
+arguments, so it can be tested in isolation and shared with the bot.
+
+For each destination the monitor makes an outbound search, then a second call for
+the return leg of the cheapest match only. A failed destination or recipient does
+not stop the rest. If nobody receives a message, the run is marked as failed.
 
 ## Tests
 
-Vitest cases cover the search requests, reading real SerpApi responses, the filters, picking the cheapest offer, the message
-format, the exchange rate and the Telegram call, including failure paths. They
-make no network calls.
+Vitest cases cover the search requests, reading real SerpApi responses, the
+filters, the message format, the exchange rate, the Telegram call and the bot
+commands, including failure paths. They make no network calls.
 
 ```bash
 npm test

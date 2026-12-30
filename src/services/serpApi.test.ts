@@ -1,12 +1,12 @@
 // ============================================================
 //  serpApi.test.ts — בדיקות לקוד החיפוש, בלי רשת ובלי עלות
 // ============================================================
-// הקבצים ב-fixtures נחתכו מתשובה אמיתית של SerpApi מ-29.12.2026.
+// הקבצים ב-__fixtures__ נחתכו מתשובה אמיתית של SerpApi מ-29.12.2026.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { SearchSettings, searchFlights, fetchReturnInfo } from "./serpApi.js";
-import outbound from "./fixtures/outbound.json";
-import returnFlights from "./fixtures/return.json";
+import outbound from "./__fixtures__/outbound.json";
+import returnFlights from "./__fixtures__/return.json";
 
 const honeymoon: SearchSettings = {
   origin: "TLV",

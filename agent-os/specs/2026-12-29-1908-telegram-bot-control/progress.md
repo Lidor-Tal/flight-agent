@@ -15,8 +15,8 @@ Times are rough. "Build" is Claude's working time, including tests. "Owner" is h
 | **1** | **Bot** | | | |
 | 1.1 | Project security: logs, workflow access, packages (layer 1) | ⏳ Code done. Owner: secret scanning, two-step login | | 10 min |
 | 1.2 | Search code takes settings as arguments ([details](step-1.2-search-code.md)) | ✅ Done | | |
-| 1.3 | Commands | ⬜ Next | ~10 min | |
-| 1.4 | Database and Worker, with bot security (layer 2) | ⬜ | ~25 min | |
+| 1.3 | Commands, and source folders by role | ✅ Done | | |
+| 1.4 | Database and Worker, with bot security (layer 2) | ⬜ Next | ~25 min | |
 | 1.5 | Deploy: login, secrets, connect Telegram, honeymoon monitor back to weekly | ⬜ | ~10 min | 30 min |
 | 1.6 | Live test with a second person | ⬜ | ~10 min | 20 min |
 | 1.7 | Docs | ⬜ | ~5 min | |

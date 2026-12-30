@@ -4,8 +4,8 @@
   "description": "Agent that watches TLV->KGS flights and alerts on Telegram",
   "type": "module",
   "scripts": {
-    "start": "tsx src/index.ts",
-    "watch": "tsx watch src/index.ts",
+    "start": "tsx src/monitor/index.ts",
+    "watch": "tsx watch src/monitor/index.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

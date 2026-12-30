@@ -4,7 +4,8 @@
 // הקובץ לא קורא משתני סביבה. פרטי הטיול מגיעים כפרמטר בכל קריאה,
 // ולכן אותו קוד יכול לשרת כמה אנשים, גם ב-GitHub Actions וגם ב-Cloudflare.
 
-import { FlightDeal, pickCheapestOffer } from "./flightLogic.js";
+import type { FlightDeal } from "../core/types.js";
+import { pickCheapestOffer } from "../core/filters.js";
 
 // פרטי חיפוש אחד
 export interface SearchSettings {
