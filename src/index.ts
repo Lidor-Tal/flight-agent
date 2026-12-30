@@ -10,9 +10,9 @@ import {
   filterDeals,
   buildMessage,
   fetchIlsRate,
-  pickCheapestOffer,
   sendTelegram,
 } from "./flightLogic.js"; // הלוגיקה הנבדקת חיה בקובץ נפרד
+import { SearchSettings, searchFlights, fetchReturnInfo } from "./serpApi.js";
 
 // --- 1. קוראים את ההגדרות מתוך קובץ ה-.env ---
 const {
@@ -78,91 +78,28 @@ async function notify(text: string): Promise<void> {
   }
 }
 
-// --- בונה כתובת בסיס ל-SerpApi ליעד ספציפי ---
-// משמש גם לחיפוש ההלוך וגם לקריאת החזור (שמוסיפה departure_token)
-function buildBaseUrl(destination: string): URL {
-  const url = new URL("https://serpapi.com/search");
-  url.searchParams.set("engine", "google_flights");
-  url.searchParams.set("departure_id", ORIGIN);
-  url.searchParams.set("arrival_id", destination);
-  url.searchParams.set("outbound_date", DEPART_DATE);
-  url.searchParams.set("return_date", RETURN_DATE);
-  url.searchParams.set("type", "1"); // 1 = הלוך-חזור
-  url.searchParams.set("currency", "EUR");
-  url.searchParams.set("hl", "en");
-  url.searchParams.set("adults", ADULTS); // כך המחיר יחזור לכל הקבוצה
-  url.searchParams.set("api_key", SERPAPI_KEY!);
-  url.searchParams.set(
-    "outbound_times",
-    `${DEPART_FROM_HOUR},${DEPART_TO_HOUR},0,23`,
-  );
-  url.searchParams.set(
-    "return_times",
-    `${RETURN_FROM_HOUR},${RETURN_TO_HOUR},0,23`,
-  );
-  // מסננים עצירות כבר ב-API ולא אצלנו, כדי לא לבזבז תוצאות על מסלולים שנפסול.
-  // המיפוי של Google Flights: 1=ישיר, 2=עד עצירה אחת, 3=עד שתיים.
-  if (MAX_STOPS !== undefined && MAX_STOPS !== "") {
-    url.searchParams.set("stops", String(parseInt(MAX_STOPS) + 1));
-  } else if (NONSTOP_ONLY !== "false") {
-    url.searchParams.set("stops", "1");
-  }
-  return url;
-}
-
-// --- 2. חיפוש טיסות ההלוך ליעד אחד (קריאה ראשונה) ---
-async function searchFlights(destination: string): Promise<FlightDeal[]> {
-  const url = buildBaseUrl(destination);
-  const res = await fetch(url);
-  if (!res.ok)
-    throw new Error(
-      `SerpApi failed (${destination}): ${res.status} ${await res.text()}`,
-    );
-
-  const data = (await res.json()) as any;
-  const offers = [...(data.best_flights ?? []), ...(data.other_flights ?? [])];
-
-  return offers.map((offer: any): FlightDeal => {
-    const firstLeg = offer.flights[0];
-    return {
-      price: offer.price,
-      departTime: firstLeg.departure_airport.time,
-      airline: firstLeg.airline, // החברה של ההלוך
-      departureToken: offer.departure_token,
-      destination, // מתייגים כל דיל עם היעד שלו
-      stops: Math.max(0, (offer.flights?.length ?? 1) - 1),
-      durationMin: offer.total_duration,
-    };
-  });
-}
-
-// --- 3. הבאת פרטי החזור לטיסה ספציפית (קריאה שנייה, עולה חיפוש נוסף) ---
-async function fetchReturnInfo(
-  destination: string,
-  departureToken: string,
-): Promise<{ time: string; airline: string } | undefined> {
-  const url = buildBaseUrl(destination);
-  url.searchParams.set("departure_token", departureToken); // זה מה שמבקש את החזור
-  const res = await fetch(url);
-  if (!res.ok) return undefined; // אם נכשל, פשוט לא נציג חזור — לא נפיל את כל הריצה
-
-  const data = (await res.json()) as any;
-  const returnOffers = [
-    ...(data.best_flights ?? []),
-    ...(data.other_flights ?? []),
-  ];
-  // המחיר בהודעה הוא "החל מ-", אז מציגים את החזור הזול ולא את הראשון ברשימה.
-  const cheapestReturn = pickCheapestOffer<any>(returnOffers);
-  if (!cheapestReturn) return undefined;
-
-  const firstReturnLeg = cheapestReturn.flights[0];
+// --- 2. מתרגם את משתני הסביבה להגדרות חיפוש ליעד אחד ---
+function settingsFor(destination: string): SearchSettings {
   return {
-    time: firstReturnLeg.departure_airport.time,
-    airline: firstReturnLeg.airline,
+    origin: ORIGIN,
+    destination,
+    departDate: DEPART_DATE,
+    returnDate: RETURN_DATE,
+    adults: parseInt(ADULTS),
+    departFromHour: parseInt(DEPART_FROM_HOUR),
+    departToHour: parseInt(DEPART_TO_HOUR),
+    returnFromHour: parseInt(RETURN_FROM_HOUR),
+    returnToHour: parseInt(RETURN_TO_HOUR),
+    // MAX_STOPS גובר על NONSTOP_ONLY
+    maxStops: MAX_STOPS
+      ? parseInt(MAX_STOPS)
+      : NONSTOP_ONLY !== "false"
+        ? 0
+        : undefined,
   };
 }
 
-// --- 4. הפונקציה הראשית שמחברת הכל ---
+// --- 3. הפונקציה הראשית שמחברת הכל ---
 async function main() {
   const mode =
     MAX_STOPS !== undefined && MAX_STOPS !== ""
@@ -180,7 +117,7 @@ async function main() {
   const failed = new Set<string>(); // יעדים שהחיפוש בהם נכשל, להבדיל מ"אין טיסות"
   for (const dest of DESTINATIONS) {
     try {
-      const deals = await searchFlights(dest);
+      const deals = await searchFlights(SERPAPI_KEY!, settingsFor(dest));
       console.log(`  ${ORIGIN}→${dest}: נמצאו ${deals.length} טיסות.`);
       allDeals.push(...deals);
     } catch (err: any) {
@@ -248,7 +185,8 @@ async function main() {
     // קריאה שנייה: מביאים את שעת + חברת החזור של הזולה ביותר ליעד הזה
     if (cheapest.departureToken && cheapest.destination) {
       const ret = await fetchReturnInfo(
-        cheapest.destination,
+        SERPAPI_KEY!,
+        settingsFor(cheapest.destination),
         cheapest.departureToken,
       );
       if (ret) {

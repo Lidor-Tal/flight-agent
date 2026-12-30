@@ -74,6 +74,7 @@ In Hebrew, short and friendly. No match is not an error, so it never sounds like
 | Flights exist, none match | 🔎 No exact match yet, we keep looking |
 | Nothing published for the dates | 🔎 Not on sale yet, we keep checking |
 | Search failed twice | ⏳ Couldn't check prices this time, we'll try again |
+| `/search` has no result after 5 minutes | ⏳ This is taking longer than usual, the result will arrive here. Sent once per search |
 | Monthly budget reached | ⏳ Searches are paused until the monthly allowance renews |
 | Departure date reached | 🧳 The trip date is here, searching has stopped |
 
@@ -90,10 +91,27 @@ Page link ─────────> Worker reads D1 ──> flight page (Phas
 
 - One Worker and one D1 database, on Cloudflare's free plan
 - Automatic searches run on Sundays and Wednesdays from 07:00 UTC, after the honeymoon monitor
-- `/search` marks the person as due, and results usually arrive within a few minutes
+- `/search` is confirmed right away and marks the person as due. Results usually arrive within a few minutes, and the every-minute job tells the person if one is late
 - The next search time is saved before searching, so a crash can't repeat and burn searches
 - Filtering, messages and SerpApi code are shared with the existing agent, not copied
 - The honeymoon monitor stays on GitHub Actions until the bot has passed its live test, then moves to the Worker (step 1.8). GitHub can leave a run waiting for a server, and nothing on our side can fix that
+
+### Code map
+
+| Part | Runs on | Files | Step |
+| --- | --- | --- | --- |
+| Shared: search, filters, messages, exchange rate | Both | `src/serpApi.ts`, `src/flightLogic.ts` | ✅ |
+| Honeymoon monitor | GitHub Actions | `src/index.ts`, `.github/workflows/` | ✅, moves to Cloudflare in 1.8 |
+| Commands: read a message, check its values | Cloudflare | `src/commands.ts` | 1.3 |
+| Bot: webhook, security checks, schedule, database | Cloudflare | `src/worker/` | 1.4 |
+| Ranking | Cloudflare | `src/ranking.ts` | 2.1 |
+| Page middleware | Cloudflare | `src/worker/` | 2.2 |
+| Page components | Built on Cloudflare, shown in the browser | `src/page/` | 2.3 |
+
+- Outside services: SerpApi, Frankfurter, Telegram
+- Existing files stay where they are. New folders are created only in the step that needs them
+- Page components: flight card, earlier find card, price graph, search history, Google Flights button, and an empty state for no results yet
+- The page's look is chosen at the start of step 2.3, from a mock-up the owner approves before any page code is written
 
 ### Data
 

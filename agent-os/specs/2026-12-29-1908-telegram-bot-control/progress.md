@@ -14,8 +14,8 @@ Times are rough. "Build" is Claude's working time, including tests. "Owner" is h
 | 0.5 | Honeymoon messages arrive in Telegram | ✅ Done | | |
 | **1** | **Bot** | | | |
 | 1.1 | Project security: logs, workflow access, packages (layer 1) | ⏳ Code done. Owner: secret scanning, two-step login | | 10 min |
-| 1.2 | Search code takes settings as arguments | ⬜ Next | ~5 min | |
-| 1.3 | Commands | ⬜ | ~10 min | |
+| 1.2 | Search code takes settings as arguments ([details](step-1.2-search-code.md)) | ✅ Done | | |
+| 1.3 | Commands | ⬜ Next | ~10 min | |
 | 1.4 | Database and Worker, with bot security (layer 2) | ⬜ | ~25 min | |
 | 1.5 | Deploy: login, secrets, connect Telegram, honeymoon monitor back to weekly | ⬜ | ~10 min | 30 min |
 | 1.6 | Live test with a second person | ⬜ | ~10 min | 20 min |
@@ -24,7 +24,7 @@ Times are rough. "Build" is Claude's working time, including tests. "Owner" is h
 | **2** | **Flight page** | | | |
 | 2.1 | Ranking and `/style` | ⬜ | ~10 min | |
 | 2.2 | Page security middleware (layer 3) | ⬜ | ~10 min | |
-| 2.3 | Page | ⬜ | ~15 min | 10 min |
+| 2.3 | Page: mock-up for approval, then build | ⬜ | ~15 min | 10 min |
 | 2.4 | Link in messages, live test, docs | ⬜ | ~10 min | 10 min |
 | **Later** | **Only when needed** | | | |
 | 3.1 | Sign-in and permissions (layer 4), if the page allows changes | ⬜ | Not estimated | |

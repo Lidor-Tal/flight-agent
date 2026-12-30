@@ -1,0 +1,100 @@
+{
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-10-15 12:25"
+          },
+          "arrival_airport": {
+            "name": "Leonardo da Vinci International Airport",
+            "id": "FCO",
+            "time": "2027-10-15 19:15"
+          },
+          "airline": "ITA"
+        },
+        {
+          "departure_airport": {
+            "name": "Leonardo da Vinci International Airport",
+            "id": "FCO",
+            "time": "2027-10-15 22:50"
+          },
+          "arrival_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-10-16 03:10"
+          },
+          "airline": "ITA"
+        }
+      ],
+      "total_duration": 1125,
+      "price": 1768
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-10-15 23:40"
+          },
+          "arrival_airport": {
+            "name": "Vienna International Airport",
+            "id": "VIE",
+            "time": "2027-10-16 05:35"
+          },
+          "airline": "Austrian"
+        },
+        {
+          "departure_airport": {
+            "name": "Vienna International Airport",
+            "id": "VIE",
+            "time": "2027-10-16 10:10"
+          },
+          "arrival_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-10-16 14:35"
+          },
+          "airline": "Austrian"
+        }
+      ],
+      "total_duration": 1135,
+      "price": 1961
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-10-15 12:35"
+          },
+          "arrival_airport": {
+            "name": "Zurich Airport",
+            "id": "ZRH",
+            "time": "2027-10-15 19:35"
+          },
+          "airline": "SWISS"
+        },
+        {
+          "departure_airport": {
+            "name": "Zurich Airport",
+            "id": "ZRH",
+            "time": "2027-10-15 22:35"
+          },
+          "arrival_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-10-16 03:30"
+          },
+          "airline": "SWISS"
+        }
+      ],
+      "total_duration": 1135,
+      "price": 2021
+    }
+  ]
+}

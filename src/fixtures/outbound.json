@@ -1,0 +1,92 @@
+{
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-09-23 18:40"
+          },
+          "arrival_airport": {
+            "name": "Vienna International Airport",
+            "id": "VIE",
+            "time": "2027-09-23 21:25"
+          },
+          "airline": "Austrian"
+        },
+        {
+          "departure_airport": {
+            "name": "Vienna International Airport",
+            "id": "VIE",
+            "time": "2027-09-23 23:35"
+          },
+          "arrival_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-09-24 14:50"
+          },
+          "airline": "Austrian"
+        }
+      ],
+      "total_duration": 970,
+      "price": 1768,
+      "departure_token": "token-1768"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-09-23 17:05"
+          },
+          "arrival_airport": {
+            "name": "Munich International Airport",
+            "id": "MUC",
+            "time": "2027-09-23 20:25"
+          },
+          "airline": "Lufthansa"
+        },
+        {
+          "departure_airport": {
+            "name": "Munich International Airport",
+            "id": "MUC",
+            "time": "2027-09-23 22:20"
+          },
+          "arrival_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-09-24 13:50"
+          },
+          "airline": "Lufthansa"
+        }
+      ],
+      "total_duration": 1005,
+      "price": 1834,
+      "departure_token": "token-1834"
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Ben Gurion Airport",
+            "id": "TLV",
+            "time": "2027-09-23 00:55"
+          },
+          "arrival_airport": {
+            "name": "Suvarnabhumi Airport",
+            "id": "BKK",
+            "time": "2027-09-23 16:35"
+          },
+          "airline": "El Al"
+        }
+      ],
+      "total_duration": 700,
+      "price": 2737,
+      "departure_token": "token-2737"
+    }
+  ]
+}

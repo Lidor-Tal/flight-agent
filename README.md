@@ -118,14 +118,17 @@ These functions take their inputs as arguments instead of reading the
 environment, so the tests can run them in isolation and stub `fetch` rather
 than calling Telegram for real. That separation is the reason the file exists.
 
-`src/index.ts` loads and validates the configuration, runs the SerpApi searches
+`src/serpApi.ts` holds the two SerpApi calls. It takes the trip as an argument and
+reads no environment variables, so other programs can use it too.
+
+`src/index.ts` loads and validates the configuration, runs the searches
 and coordinates delivery. For each destination it makes an outbound search, then
 a second call for the return leg of the cheapest match only. A failed
 destination or recipient does not stop the rest.
 
 ## Tests
 
-Seventeen Vitest cases cover the filters, picking the cheapest offer, the message
+Vitest cases cover the search requests, reading real SerpApi responses, the filters, picking the cheapest offer, the message
 format, the exchange rate and the Telegram call, including failure paths. They
 make no network calls.
 
