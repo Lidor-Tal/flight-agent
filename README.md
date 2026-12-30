@@ -69,7 +69,7 @@ uses up to 12 searches per run, about 186 a month. Manual and local runs count t
 
 ## Running it locally
 
-Needs Node 20 or later.
+Needs Node 22.12 or later (24 recommended).
 
 ```bash
 npm install

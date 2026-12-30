@@ -6,7 +6,7 @@ N/A. Output is Telegram messages. A frontend may be added later if the project g
 
 ## Backend
 
-- TypeScript on Node 20 (ES modules)
+- TypeScript on Node 24 (ES modules)
 - `tsx` to run TypeScript directly, with no build step
 - `dotenv` for local configuration
 

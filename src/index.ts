@@ -68,11 +68,12 @@ requireEnv("TELEGRAM_CHAT_ID", TELEGRAM_CHAT_ID);
 
 // --- שולח הודעה אחת לכל הנמענים. כישלון אצל אחד לא מפיל את השאר. ---
 async function notify(text: string): Promise<void> {
-  for (const id of CHAT_IDS) {
+  for (const [i, id] of CHAT_IDS.entries()) {
     try {
       await sendTelegram(TELEGRAM_BOT_TOKEN!, id, text);
     } catch (err: any) {
-      console.error(`⚠️ שליחה לנמען ${id} נכשלה: ${err.message}`);
+      // הלוגים ב-GitHub ציבוריים, לכן מדפיסים מספר סידורי ולא את ה-chat ID
+      console.error(`⚠️ שליחה לנמען ${i + 1} מתוך ${CHAT_IDS.length} נכשלה: ${err.message}`);
     }
   }
 }
